@@ -1,0 +1,21 @@
+# Dados de clientes — nunca versionar (CPF, CNPJ, processos, documentos de casos)
+*.db
+*.sqlite
+*.sqlite3
+base_casos*
+BASE_CASOS*
+SS_BASE/
+exportacao/
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pdf
+dados_caso*.json
+casos*.json
+
+# Ambiente
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
