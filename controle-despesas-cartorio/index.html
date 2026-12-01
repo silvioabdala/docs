@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despesas do Cartório</title>
+<meta name="description" content="Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --texto: #1a1f24;
+    --suave: #4a5560;
+    --borda: #c9d1d9;
+    --azul: #0b4f8a;
+    --azul-claro: #e6f0fa;
+    --verde: #1b7a3a;
+    --verde-claro: #e5f5ea;
+    --laranja: #a35200;
+    --laranja-claro: #fff1e0;
+    --vermelho: #b42318;
+    --vermelho-claro: #fdecea;
+    --raio: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 19px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.45;
+  }
+  header.topo {
+    background: var(--azul); color: #fff; padding: 14px 16px;
+  }
+  header.topo .nome { font-size: 1.15rem; font-weight: 700; margin: 0; }
+  header.topo .sub { font-size: .85rem; opacity: .9; margin: 2px 0 0; }
+  nav.menu {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: #fff; border-bottom: 2px solid var(--borda); padding: 8px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  nav.menu button {
+    font: inherit; font-size: .85rem; font-weight: 600; border: 2px solid transparent;
+    background: transparent; color: var(--azul); padding: 8px 4px; border-radius: 10px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  nav.menu button .ic { font-size: 1.5rem; line-height: 1; }
+  nav.menu button.ativo { background: var(--azul-claro); border-color: var(--azul); }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  section.tela { display: none; }
+  section.tela.ativa { display: block; }
+  h2 { font-size: 1.35rem; margin: 6px 0 14px; }
+  h3 { font-size: 1.1rem; margin: 18px 0 10px; }
+  .cartao {
+    background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio);
+    padding: 16px; margin-bottom: 14px;
+  }
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .resumo .cx { border-radius: var(--raio); padding: 14px; border: 2px solid; }
+  .resumo .cx .rot { font-size: .85rem; font-weight: 600; }
+  .resumo .cx .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; word-break: break-word; }
+  .cx.total { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
+  .cx.pago { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+  .cx.apagar { background: var(--laranja-claro); border-color: var(--laranja); color: var(--laranja); }
+  .btn {
+    font: inherit; font-weight: 700; border-radius: 12px; border: 2px solid var(--azul);
+    background: #fff; color: var(--azul); padding: 14px 18px; cursor: pointer; font-size: 1rem;
+  }
+  .btn.principal { background: var(--azul); color: #fff; }
+  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btn.perigo { border-color: var(--vermelho); color: var(--vermelho); }
+  .btn.grande { width: 100%; font-size: 1.2rem; padding: 20px; }
+  .btn.peq { padding: 8px 12px; font-size: .85rem; border-radius: 10px; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, nav.menu button:focus-visible {
+    outline: 3px solid #f5a623; outline-offset: 2px;
+  }
+  .linha-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .aviso {
+    border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; font-weight: 600;
+    border: 2px solid var(--laranja); background: var(--laranja-claro); color: #6b3600;
+  }
+  .aviso.vermelho { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho); }
+  .aviso .btn { margin-top: 10px; }
+
+  /* Formulário */
+  label.campo { display: block; font-weight: 700; margin: 16px 0 6px; }
+  label.campo small { font-weight: 400; color: var(--suave); }
+  input[type=text], input[type=date], input[type=search], select, textarea {
+    font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--borda);
+    border-radius: 12px; background: #fff; color: var(--texto);
+  }
+  input.valor { font-size: 1.6rem; font-weight: 800; }
+  textarea { min-height: 70px; resize: vertical; }
+  .grade-cat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grade-cat button, .opcoes button {
+    font: inherit; font-size: .85rem; font-weight: 600; background: #fff; color: var(--texto);
+    border: 2px solid var(--borda); border-radius: 12px; padding: 10px 6px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  }
+  .grade-cat button .ic { font-size: 1.6rem; }
+  .grade-cat button.sel, .opcoes button.sel {
+    border-color: var(--azul); background: var(--azul-claro); color: var(--azul);
+    box-shadow: inset 0 0 0 2px var(--azul);
+  }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcoes button { flex-direction: row; padding: 12px 14px; font-size: .95rem; }
+  .opcoes.status button.sel[data-v=pago] { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
+  .opcoes.status button.sel[data-v=apagar] { border-color: var(--laranja); background: var(--laranja-claro); color: var(--laranja); box-shadow: inset 0 0 0 2px var(--laranja); }
+  .check { display: flex; gap: 12px; align-items: center; margin-top: 18px; font-weight: 600; cursor: pointer; }
+  .check input { width: 28px; height: 28px; }
+  .erro { color: var(--vermelho); font-weight: 700; margin-top: 6px; display: none; }
+  .erro.vis { display: block; }
+
+  /* Lista */
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .filtros .busca { grid-column: 1 / -1; }
+  .item {
+    background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--verde);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .item.apagar { border-left-color: var(--laranja); }
+  .item.vencida { border-left-color: var(--vermelho); }
+  .item .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .item .desc { font-weight: 700; }
+  .item .v { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+  .item .meta { color: var(--suave); font-size: .85rem; margin-top: 2px; }
+  .etq { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 6px; margin-right: 4px; }
+  .etq.pago { background: var(--verde-claro); color: var(--verde); }
+  .etq.apagar { background: var(--laranja-claro); color: var(--laranja); }
+  .etq.vencida { background: var(--vermelho-claro); color: var(--vermelho); }
+  .etq.fixa { background: var(--azul-claro); color: var(--azul); }
+  .item .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .vazio { text-align: center; color: var(--suave); padding: 30px 10px; }
+
+  /* Relatório */
+  .barra-linha { margin-bottom: 12px; }
+  .barra-linha .rot { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: .95rem; }
+  .barra { height: 16px; background: #e8ecf0; border-radius: 8px; overflow: hidden; margin-top: 4px; }
+  .barra > span { display: block; height: 100%; background: var(--azul); border-radius: 8px; }
+  table.tab { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.tab th, table.tab td { border-bottom: 1px solid var(--borda); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.tab td.num, table.tab th.num { text-align: right; white-space: nowrap; }
+  .tab-wrap { overflow-x: auto; }
+  .so-impressao { display: none; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(150%);
+    background: var(--texto); color: #fff; padding: 14px 20px; border-radius: 12px;
+    font-weight: 700; transition: transform .25s; z-index: 50; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.vis { transform: translateX(-50%) translateY(0); }
+  .ajuda li { margin-bottom: 8px; }
+
+  @media (max-width: 560px) {
+    html { font-size: 17px; }
+    .resumo { grid-template-columns: 1fr; }
+    .grade-cat { grid-template-columns: repeat(2, 1fr); }
+    .filtros { grid-template-columns: 1fr; }
+  }
+  @media print {
+    html { font-size: 12px; }
+    header.topo, nav.menu, .nao-imprimir, .toast { display: none !important; }
+    body { background: #fff; }
+    main { max-width: none; padding: 0; }
+    section.tela { display: none !important; }
+    section.tela.ativa { display: block !important; }
+    .cartao { border: none; padding: 0; }
+    .so-impressao { display: block; }
+    .barra > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <p class="nome">Despesas do Cartório</p>
+  <p class="sub">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</p>
+</header>
+
+<nav class="menu" aria-label="Menu principal">
+  <button data-ir="inicio" class="ativo"><span class="ic" aria-hidden="true">🏠</span>Início</button>
+  <button data-ir="nova"><span class="ic" aria-hidden="true">➕</span>Nova despesa</button>
+  <button data-ir="lista"><span class="ic" aria-hidden="true">📋</span>Despesas</button>
+  <button data-ir="relatorio"><span class="ic" aria-hidden="true">📊</span>Relatório</button>
+</nav>
+
+<main>
+
+  <!-- ============ INÍCIO ============ -->
+  <section class="tela ativa" id="tela-inicio">
+    <h2 id="titulo-mes">Resumo do mês</h2>
+    <div id="aviso-armazenamento"></div>
+    <div id="aviso-vencidas"></div>
+    <div id="aviso-fixas"></div>
+    <div class="resumo">
+      <div class="cx total"><div class="rot">Total do mês</div><div class="val" id="r-total">R$ 0,00</div></div>
+      <div class="cx pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
+      <div class="cx apagar"><div class="rot">Falta pagar</div><div class="val" id="r-apagar">R$ 0,00</div></div>
+    </div>
+    <button class="btn principal grande" data-ir="nova">➕ Lançar nova despesa</button>
+    <h3>Próximas contas a pagar</h3>
+    <div id="proximas"></div>
+    <div id="aviso-backup"></div>
+    <div class="cartao">
+      <h3 style="margin-top:0">Cópia de segurança</h3>
+      <p style="margin-top:0">As despesas ficam guardadas <strong>neste computador</strong>. Faça uma cópia de segurança toda semana e guarde o arquivo num pen drive ou no e-mail.</p>
+      <div class="linha-btns">
+        <button class="btn verde" id="btn-backup">💾 Salvar cópia de segurança</button>
+        <button class="btn" id="btn-restaurar">📂 Recuperar uma cópia</button>
+        <button class="btn" id="btn-excel">📄 Exportar para Excel</button>
+      </div>
+      <input type="file" id="arq-restaurar" accept=".json,application/json" hidden>
+      <p id="ultimo-backup" style="color:var(--suave);margin-bottom:0"></p>
+    </div>
+    <details class="cartao ajuda">
+      <summary style="font-weight:700;cursor:pointer">❓ Como usar (clique para abrir)</summary>
+      <ol>
+        <li>Clique em <strong>Nova despesa</strong>, escolha o tipo, digite o valor e clique em <strong>Salvar</strong>.</li>
+        <li>Conta que ainda não foi paga: marque <strong>A pagar</strong> e informe o vencimento. Quando pagar, abra <strong>Despesas</strong> e clique em <strong>Marcar como paga</strong>.</li>
+        <li>Conta que se repete todo mês (aluguel, energia, salário): marque <strong>Repete todo mês</strong>. No mês seguinte o sistema oferece um botão para lançar todas de uma vez.</li>
+        <li>No <strong>Relatório</strong> você vê o total por tipo de despesa e pode <strong>imprimir</strong>.</li>
+        <li>Toda semana clique em <strong>Salvar cópia de segurança</strong>.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ NOVA / EDITAR ============ -->
+  <section class="tela" id="tela-nova">
+    <h2 id="titulo-form">Nova despesa</h2>
+    <form id="form" class="cartao" novalidate>
+      <input type="hidden" id="f-id">
+
+      <label class="campo">1. Que tipo de despesa é?</label>
+      <div class="grade-cat" id="f-cat" role="radiogroup"></div>
+      <div class="erro" id="e-cat">Escolha o tipo de despesa.</div>
+
+      <label class="campo" for="f-valor">2. Qual o valor? <small>(ex.: 1.250,00)</small></label>
+      <input type="text" id="f-valor" class="valor" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
+      <div class="erro" id="e-valor">Digite um valor maior que zero.</div>
+
+      <label class="campo" for="f-desc">3. Descrição <small>(o que foi pago)</small></label>
+      <input type="text" id="f-desc" placeholder="Ex.: Conta de energia de novembro" list="sugestoes-desc">
+      <datalist id="sugestoes-desc"></datalist>
+
+      <label class="campo">4. Já foi paga?</label>
+      <div class="opcoes status" id="f-status">
+        <button type="button" data-v="pago">✅ Sim, já paguei</button>
+        <button type="button" data-v="apagar">⏳ Não, a pagar</button>
+      </div>
+
+      <label class="campo" for="f-data" id="rot-data">5. Data do pagamento</label>
+      <input type="date" id="f-data">
+      <div class="erro" id="e-data">Informe a data.</div>
+
+      <label class="campo">6. Forma de pagamento</label>
+      <div class="opcoes" id="f-forma"></div>
+
+      <label class="campo" for="f-forn">7. Fornecedor / quem recebeu <small>(opcional)</small></label>
+      <input type="text" id="f-forn" placeholder="Ex.: Equatorial Goiás" list="sugestoes-forn">
+      <datalist id="sugestoes-forn"></datalist>
+
+      <label class="campo" for="f-obs">Observação <small>(opcional — nº da nota, boleto etc.)</small></label>
+      <textarea id="f-obs"></textarea>
+
+      <label class="check"><input type="checkbox" id="f-fixa"> Repete todo mês (despesa fixa)</label>
+
+      <div class="linha-btns" style="margin-top:22px">
+        <button type="submit" class="btn principal grande">💾 Salvar despesa</button>
+        <button type="button" class="btn" id="btn-cancelar" style="width:100%">Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ LISTA ============ -->
+  <section class="tela" id="tela-lista">
+    <h2>Despesas lançadas</h2>
+    <div class="filtros nao-imprimir">
+      <div>
+        <label class="campo" for="l-mes" style="margin-top:0">Mês</label>
+        <input type="month" id="l-mes" style="font:inherit;width:100%;padding:12px 14px;border:2px solid var(--borda);border-radius:12px">
+      </div>
+      <div>
+        <label class="campo" for="l-status" style="margin-top:0">Mostrar</label>
+        <select id="l-status">
+          <option value="todas">Todas</option>
+          <option value="apagar">Só as a pagar</option>
+          <option value="pago">Só as pagas</option>
+        </select>
+      </div>
+      <div class="busca">
+        <label class="campo" for="l-busca" style="margin-top:0">Procurar</label>
+        <input type="search" id="l-busca" placeholder="Digite parte da descrição ou do fornecedor">
+      </div>
+    </div>
+    <p id="l-total" style="font-weight:700"></p>
+    <div id="l-itens"></div>
+  </section>
+
+  <!-- ============ RELATÓRIO ============ -->
+  <section class="tela" id="tela-relatorio">
+    <h2>Relatório de despesas</h2>
+    <div class="filtros nao-imprimir">
+      <div>
+        <label class="campo" for="rel-tipo" style="margin-top:0">Período</label>
+        <select id="rel-tipo">
+          <option value="mes">Um mês</option>
+          <option value="ano">Ano inteiro</option>
+        </select>
+      </div>
+      <div>
+        <label class="campo" for="rel-mes" style="margin-top:0" id="rot-rel-per">Mês</label>
+        <input type="month" id="rel-mes" style="font:inherit;width:100%;padding:12px 14px;border:2px solid var(--borda);border-radius:12px">
+        <select id="rel-ano" hidden></select>
+      </div>
+    </div>
+    <div class="linha-btns nao-imprimir" style="margin-bottom:14px">
+      <button class="btn principal" onclick="window.print()">🖨️ Imprimir relatório</button>
+    </div>
+    <div class="cartao" id="rel-conteudo"></div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CHAVE = "cartorio-trindade-despesas-v1";
+  var CHAVE_BACKUP = "cartorio-trindade-ultimo-backup";
+
+  var CATEGORIAS = [
+    { id: "pessoal",    nome: "Salários e encargos",       ic: "👥" },
+    { id: "aluguel",    nome: "Aluguel e condomínio",      ic: "🏢" },
+    { id: "energia",    nome: "Energia elétrica",          ic: "💡" },
+    { id: "agua",       nome: "Água e esgoto",             ic: "🚰" },
+    { id: "telefone",   nome: "Telefone e internet",       ic: "📞" },
+    { id: "sistemas",   nome: "Sistemas e informática",    ic: "💻" },
+    { id: "material",   nome: "Material de escritório",    ic: "📎" },
+    { id: "selos",      nome: "Selos, taxas e fundos",     ic: "🏷️" },
+    { id: "impostos",   nome: "Impostos (ISS, IR, INSS)",  ic: "🧾" },
+    { id: "manutencao", nome: "Manutenção e reformas",     ic: "🔧" },
+    { id: "limpeza",    nome: "Limpeza e copa",            ic: "🧹" },
+    { id: "servicos",   nome: "Contador e serviços",       ic: "🤝" },
+    { id: "correios",   nome: "Correios e transporte",     ic: "📦" },
+    { id: "banco",      nome: "Tarifas bancárias",         ic: "🏦" },
+    { id: "outros",     nome: "Outras despesas",           ic: "📌" }
+  ];
+  var FORMAS = ["PIX", "Boleto", "Dinheiro", "Transferência", "Cartão", "Débito automático"];
+  var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+  // ---------- Armazenamento ----------
+  var armazenamentoOk = true;
+  var despesas = carregar();
+
+  function carregar() {
+    try {
+      var txt = localStorage.getItem(CHAVE);
+      var d = txt ? JSON.parse(txt) : [];
+      return Array.isArray(d) ? d : [];
+    } catch (e) { armazenamentoOk = false; return []; }
+  }
+  function gravar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(despesas)); armazenamentoOk = true; }
+    catch (e) { armazenamentoOk = false; }
+  }
+  function lerBackupData() { try { return localStorage.getItem(CHAVE_BACKUP); } catch (e) { return null; } }
+  function gravarBackupData(v) { try { localStorage.setItem(CHAVE_BACKUP, v); } catch (e) {} }
+
+  // ---------- Utilidades ----------
+  function $(s) { return document.querySelector(s); }
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function hojeISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function mesAtual() { return hojeISO().slice(0, 7); }
+  function dinheiro(centavos) {
+    return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+  function dataBR(iso) {
+    if (!iso) return "";
+    var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  function nomeMes(ym) {
+    var p = ym.split("-"); var m = MESES[parseInt(p[1], 10) - 1];
+    return m.charAt(0).toUpperCase() + m.slice(1) + " de " + p[0];
+  }
+  // Aceita "1.250,50", "1250,5", "1250.50", "R$ 80"
+  function lerValor(txt) {
+    var s = String(txt || "").replace(/[R$\s]/g, "");
+    if (!s) return 0;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    else if (/^\d{1,3}\.\d{3}$/.test(s)) s = s.replace(".", "");
+    var n = Number(s);
+    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  }
+  function valorParaCampo(c) {
+    return (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function cat(id) {
+    for (var i = 0; i < CATEGORIAS.length; i++) if (CATEGORIAS[i].id === id) return CATEGORIAS[i];
+    return CATEGORIAS[CATEGORIAS.length - 1];
+  }
+  // Data de referência: data de pagamento se paga; vencimento se a pagar
+  function dataRef(d) { return d.data; }
+  function vencida(d) { return d.status === "apagar" && d.data < hojeISO(); }
+  function doMes(ym) { return despesas.filter(function (d) { return dataRef(d).slice(0, 7) === ym; }); }
+  function soma(lista) { return lista.reduce(function (t, d) { return t + d.valor; }, 0); }
+  function ordenar(lista) {
+    return lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+  }
+
+  var toastTimer;
+  function aviso(msg) {
+    var t = $("#toast"); t.textContent = msg; t.classList.add("vis");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("vis"); }, 3000);
+  }
+
+  // ---------- Navegação ----------
+  function ir(tela) {
+    document.querySelectorAll("section.tela").forEach(function (s) { s.classList.remove("ativa"); });
+    $("#tela-" + tela).classList.add("ativa");
+    document.querySelectorAll("nav.menu button").forEach(function (b) {
+      b.classList.toggle("ativo", b.getAttribute("data-ir") === tela);
+    });
+    if (tela === "nova" && !$("#f-id").value) limparForm();
+    if (tela === "inicio") desenharInicio();
+    if (tela === "lista") desenharLista();
+    if (tela === "relatorio") desenharRelatorio();
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ir]");
+    if (b) { if (b.getAttribute("data-ir") === "nova") $("#f-id").value = ""; ir(b.getAttribute("data-ir")); }
+  });
+
+  // ---------- Início ----------
+  function desenharInicio() {
+    var ym = mesAtual(); var lista = doMes(ym);
+    $("#titulo-mes").textContent = "Resumo de " + nomeMes(ym);
+    var pagas = lista.filter(function (d) { return d.status === "pago"; });
+    var abertas = lista.filter(function (d) { return d.status === "apagar"; });
+    $("#r-total").textContent = dinheiro(soma(lista));
+    $("#r-pago").textContent = dinheiro(soma(pagas));
+    $("#r-apagar").textContent = dinheiro(soma(abertas));
+
+    $("#aviso-armazenamento").innerHTML = armazenamentoOk ? "" :
+      '<div class="aviso vermelho">⚠️ Este navegador não está deixando guardar as despesas. Não use janela anônima. Se o problema continuar, chame quem cuida da informática.</div>';
+
+    var venc = despesas.filter(vencida);
+    $("#aviso-vencidas").innerHTML = venc.length ?
+      '<div class="aviso vermelho">🔴 Há ' + venc.length + (venc.length === 1 ? " conta vencida" : " contas vencidas") +
+      " sem pagamento (" + dinheiro(soma(venc)) + ').<br><button class="btn perigo" id="ver-vencidas">Ver contas vencidas</button></div>' : "";
+    var bv = $("#ver-vencidas");
+    if (bv) bv.onclick = function () { $("#l-mes").value = ""; $("#l-status").value = "apagar"; $("#l-busca").value = ""; ir("lista"); };
+
+    var pend = fixasPendentes(ym);
+    $("#aviso-fixas").innerHTML = pend.length ?
+      '<div class="aviso">📅 Há ' + pend.length + (pend.length === 1 ? " despesa fixa" : " despesas fixas") +
+      " que ainda não foram lançadas neste mês (" + pend.map(function (p) { return esc(p.desc || cat(p.cat).nome); }).join(", ") +
+      ').<br><button class="btn principal" id="lancar-fixas">Lançar despesas fixas de ' + MESES[parseInt(ym.slice(5), 10) - 1] + "</button></div>" : "";
+    var bf = $("#lancar-fixas");
+    if (bf) bf.onclick = function () { lancarFixas(ym); };
+
+    var prox = ordenar(despesas.filter(function (d) { return d.status === "apagar"; })).slice(0, 5);
+    var box = $("#proximas"); box.innerHTML = "";
+    if (!prox.length) box.innerHTML = '<div class="cartao vazio">Nenhuma conta a pagar. 👍</div>';
+    prox.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+
+    var ub = lerBackupData();
+    $("#ultimo-backup").textContent = ub ? "Última cópia de segurança: " + new Date(ub).toLocaleString("pt-BR") : "Nenhuma cópia de segurança foi feita ainda.";
+    var dias = ub ? (Date.now() - new Date(ub).getTime()) / 864e5 : Infinity;
+    $("#aviso-backup").innerHTML = despesas.length && dias > 7 ?
+      '<div class="aviso">💾 Já faz mais de uma semana sem cópia de segurança. Clique em <strong>Salvar cópia de segurança</strong> logo abaixo.</div>' : "";
+  }
+
+  // ---------- Despesas fixas ----------
+  function fixasPendentes(ym) {
+    var ultimaPorSerie = {};
+    despesas.forEach(function (d) {
+      if (!d.fixa || !d.serie) return;
+      var u = ultimaPorSerie[d.serie];
+      if (!u || d.data > u.data) ultimaPorSerie[d.serie] = d;
+    });
+    var pend = [];
+    for (var s in ultimaPorSerie) {
+      var u = ultimaPorSerie[s];
+      if (u.data.slice(0, 7) < ym) pend.push(u);
+    }
+    return pend;
+  }
+  function lancarFixas(ym) {
+    var pend = fixasPendentes(ym);
+    var ano = parseInt(ym.slice(0, 4), 10), mes = parseInt(ym.slice(5), 10);
+    var ultimoDia = new Date(ano, mes, 0).getDate();
+    pend.forEach(function (u) {
+      var dia = Math.min(parseInt(u.data.slice(8), 10), ultimoDia);
+      despesas.push({
+        id: novoId(), serie: u.serie, cat: u.cat, valor: u.valor, desc: u.desc, forn: u.forn,
+        forma: u.forma, obs: "", fixa: true, status: "apagar",
+        data: ym + "-" + String(dia).padStart(2, "0"), criado: new Date().toISOString()
+      });
+    });
+    gravar();
+    aviso(pend.length + " despesa(s) fixa(s) lançada(s) como a pagar. Confira os valores.");
+    desenharInicio();
+  }
+
+  // ---------- Formulário ----------
+  var formCat = "", formStatus = "pago", formForma = "PIX";
+
+  (function montarForm() {
+    var g = $("#f-cat");
+    CATEGORIAS.forEach(function (c) {
+      var b = el("button", { type: "button", "data-v": c.id, role: "radio", "aria-checked": "false" },
+        '<span class="ic" aria-hidden="true">' + c.ic + "</span>" + esc(c.nome));
+      g.appendChild(b);
+    });
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      formCat = b.getAttribute("data-v"); marcar(g, formCat); $("#e-cat").classList.remove("vis");
+    });
+    var f = $("#f-forma");
+    FORMAS.forEach(function (x) { f.appendChild(el("button", { type: "button", "data-v": x }, esc(x))); });
+    f.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return; formForma = b.getAttribute("data-v"); marcar(f, formForma);
+    });
+    $("#f-status").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return; formStatus = b.getAttribute("data-v"); atualizarStatusForm();
+    });
+  })();
+
+  function marcar(grupo, v) {
+    grupo.querySelectorAll("button").forEach(function (b) {
+      var s = b.getAttribute("data-v") === v; b.classList.toggle("sel", s);
+      if (b.hasAttribute("role")) b.setAttribute("aria-checked", s ? "true" : "false");
+    });
+  }
+  function atualizarStatusForm() {
+    marcar($("#f-status"), formStatus);
+    $("#rot-data").textContent = formStatus === "pago" ? "5. Data do pagamento" : "5. Data de vencimento";
+  }
+  function atualizarSugestoes() {
+    var ds = {}, fs = {};
+    despesas.forEach(function (d) { if (d.desc) ds[d.desc] = 1; if (d.forn) fs[d.forn] = 1; });
+    $("#sugestoes-desc").innerHTML = Object.keys(ds).slice(0, 200).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+    $("#sugestoes-forn").innerHTML = Object.keys(fs).slice(0, 200).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+  }
+  function limparForm() {
+    $("#titulo-form").textContent = "Nova despesa";
+    $("#f-id").value = ""; formCat = ""; formStatus = "pago"; formForma = "PIX";
+    marcar($("#f-cat"), ""); marcar($("#f-forma"), formForma); atualizarStatusForm();
+    $("#f-valor").value = ""; $("#f-desc").value = ""; $("#f-data").value = hojeISO();
+    $("#f-forn").value = ""; $("#f-obs").value = ""; $("#f-fixa").checked = false;
+    document.querySelectorAll(".erro").forEach(function (x) { x.classList.remove("vis"); });
+    atualizarSugestoes();
+  }
+  function editar(id) {
+    var d = despesas.find(function (x) { return x.id === id; }); if (!d) return;
+    ir("nova");
+    $("#titulo-form").textContent = "Alterar despesa";
+    $("#f-id").value = d.id; formCat = d.cat; formStatus = d.status; formForma = d.forma || "";
+    marcar($("#f-cat"), formCat); marcar($("#f-forma"), formForma); atualizarStatusForm();
+    $("#f-valor").value = valorParaCampo(d.valor); $("#f-desc").value = d.desc || "";
+    $("#f-data").value = d.data; $("#f-forn").value = d.forn || ""; $("#f-obs").value = d.obs || "";
+    $("#f-fixa").checked = !!d.fixa;
+    document.querySelectorAll(".erro").forEach(function (x) { x.classList.remove("vis"); });
+    atualizarSugestoes();
+  }
+  $("#f-valor").addEventListener("blur", function () {
+    var c = lerValor(this.value); if (c) this.value = valorParaCampo(c);
+  });
+  $("#btn-cancelar").onclick = function () { $("#f-id").value = ""; ir("inicio"); };
+
+  $("#form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var valor = lerValor($("#f-valor").value), data = $("#f-data").value, ok = true, primeiroErro = null;
+    if (!formCat) { $("#e-cat").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-cat"); }
+    if (!valor) { $("#e-valor").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-valor"); } else $("#e-valor").classList.remove("vis");
+    if (!data) { $("#e-data").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-data"); } else $("#e-data").classList.remove("vis");
+    if (!ok) { primeiroErro.scrollIntoView({ behavior: "smooth", block: "center" }); aviso("Faltou preencher algum campo."); return; }
+
+    var id = $("#f-id").value;
+    var existente = id && despesas.find(function (x) { return x.id === id; });
+    var reg = existente || { id: novoId(), criado: new Date().toISOString() };
+    reg.cat = formCat; reg.valor = valor; reg.desc = $("#f-desc").value.trim() || cat(formCat).nome;
+    reg.status = formStatus; reg.data = data; reg.forma = formForma;
+    reg.forn = $("#f-forn").value.trim(); reg.obs = $("#f-obs").value.trim();
+    reg.fixa = $("#f-fixa").checked;
+    if (reg.fixa && !reg.serie) reg.serie = reg.id;
+    if (!reg.fixa) delete reg.serie;
+    if (!existente) despesas.push(reg);
+    gravar();
+    $("#f-id").value = "";
+    aviso(existente ? "Despesa alterada." : "Despesa salva! ✅");
+    ir(existente ? "lista" : "inicio");
+  });
+
+  // ---------- Lista ----------
+  function cartaoItem(d) {
+    var c = cat(d.cat), v = vencida(d);
+    var div = el("div", { class: "item " + (d.status === "apagar" ? "apagar " : "") + (v ? "vencida" : "") });
+    var etq = d.status === "pago" ? '<span class="etq pago">Paga em ' + dataBR(d.data) + "</span>" :
+      (v ? '<span class="etq vencida">Vencida em ' + dataBR(d.data) + "</span>" : '<span class="etq apagar">Vence em ' + dataBR(d.data) + "</span>");
+    if (d.fixa) etq += '<span class="etq fixa">Fixa mensal</span>';
+    div.innerHTML =
+      '<div class="top"><div class="desc">' + c.ic + " " + esc(d.desc) + '</div><div class="v">' + dinheiro(d.valor) + "</div></div>" +
+      '<div class="meta">' + esc(c.nome) + (d.forn ? " · " + esc(d.forn) : "") + (d.forma ? " · " + esc(d.forma) : "") + "</div>" +
+      (d.obs ? '<div class="meta">📝 ' + esc(d.obs) + "</div>" : "") + etq +
+      '<div class="acoes nao-imprimir">' +
+      (d.status === "apagar" ? '<button class="btn verde peq" data-acao="pagar">✅ Marcar como paga</button>' : "") +
+      '<button class="btn peq" data-acao="editar">✏️ Alterar</button>' +
+      '<button class="btn perigo peq" data-acao="excluir">🗑️ Excluir</button></div>';
+    div.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-acao]"); if (!b) return;
+      var a = b.getAttribute("data-acao");
+      if (a === "editar") editar(d.id);
+      if (a === "pagar") {
+        var resp = prompt("Data do pagamento (dia/mês/ano):", dataBR(hojeISO()));
+        if (resp === null) return;
+        var m = resp.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (!m) { aviso("Data inválida. Use o formato 25/12/2026."); return; }
+        d.status = "pago"; d.data = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+        gravar(); aviso("Conta marcada como paga. ✅"); atualizarTelaAtual();
+      }
+      if (a === "excluir") {
+        if (!confirm("Excluir esta despesa?\n\n" + d.desc + " — " + dinheiro(d.valor) + "\n\nIsso não pode ser desfeito.")) return;
+        despesas = despesas.filter(function (x) { return x.id !== d.id; });
+        gravar(); aviso("Despesa excluída."); atualizarTelaAtual();
+      }
+    });
+    return div;
+  }
+  function atualizarTelaAtual() {
+    if ($("#tela-lista").classList.contains("ativa")) desenharLista();
+    else desenharInicio();
+  }
+  function desenharLista() {
+    var ym = $("#l-mes").value, st = $("#l-status").value, q = $("#l-busca").value.trim().toLowerCase();
+    var lista = despesas.filter(function (d) {
+      if (ym && d.data.slice(0, 7) !== ym) return false;
+      if (st !== "todas" && d.status !== st) return false;
+      if (q && ((d.desc || "") + " " + (d.forn || "") + " " + (d.obs || "") + " " + cat(d.cat).nome).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    lista = ordenar(lista).reverse();
+    $("#l-total").textContent = lista.length + (lista.length === 1 ? " despesa" : " despesas") + " — total " + dinheiro(soma(lista)) +
+      (ym ? " (" + nomeMes(ym) + ")" : " (todos os meses)");
+    var box = $("#l-itens"); box.innerHTML = "";
+    if (!lista.length) box.innerHTML = '<div class="cartao vazio">Nenhuma despesa encontrada.</div>';
+    lista.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+  }
+  $("#l-mes").value = mesAtual();
+  ["#l-mes", "#l-status", "#l-busca"].forEach(function (s) { $(s).addEventListener("input", desenharLista); });
+
+  // ---------- Relatório ----------
+  function desenharRelatorio() {
+    var tipo = $("#rel-tipo").value;
+    $("#rel-mes").hidden = tipo !== "mes"; $("#rel-ano").hidden = tipo !== "ano";
+    $("#rot-rel-per").textContent = tipo === "mes" ? "Mês" : "Ano";
+    var anos = {}; anos[mesAtual().slice(0, 4)] = 1;
+    despesas.forEach(function (d) { anos[d.data.slice(0, 4)] = 1; });
+    var selAno = $("#rel-ano"), atual = selAno.value || mesAtual().slice(0, 4);
+    selAno.innerHTML = Object.keys(anos).sort().reverse().map(function (a) { return "<option>" + a + "</option>"; }).join("");
+    selAno.value = atual;
+
+    var per, lista;
+    if (tipo === "mes") {
+      per = $("#rel-mes").value || mesAtual();
+      lista = doMes(per); per = nomeMes(per);
+    } else {
+      per = selAno.value; lista = despesas.filter(function (d) { return d.data.slice(0, 4) === per; }); per = "Ano de " + per;
+    }
+    var total = soma(lista);
+    var pagas = soma(lista.filter(function (d) { return d.status === "pago"; }));
+    var porCat = {};
+    lista.forEach(function (d) { porCat[d.cat] = (porCat[d.cat] || 0) + d.valor; });
+    var cats = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; });
+    var max = cats.length ? porCat[cats[0]] : 1;
+
+    var h = '<div class="so-impressao"><strong>Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO</strong><br>Relatório de despesas — emitido em ' + dataBR(hojeISO()) + "</div>";
+    h += "<h3 style='margin-top:0'>" + esc(per) + "</h3>";
+    h += '<div class="resumo"><div class="cx total"><div class="rot">Total</div><div class="val">' + dinheiro(total) +
+      '</div></div><div class="cx pago"><div class="rot">Pago</div><div class="val">' + dinheiro(pagas) +
+      '</div></div><div class="cx apagar"><div class="rot">A pagar</div><div class="val">' + dinheiro(total - pagas) + "</div></div></div>";
+    if (!lista.length) { $("#rel-conteudo").innerHTML = h + '<div class="vazio">Nenhuma despesa neste período.</div>'; return; }
+
+    h += "<h3>Por tipo de despesa</h3>";
+    cats.forEach(function (id) {
+      var c = cat(id), v = porCat[id], pct = total ? Math.round(v / total * 1000) / 10 : 0;
+      h += '<div class="barra-linha"><div class="rot"><span>' + c.ic + " " + esc(c.nome) + "</span><span>" + dinheiro(v) +
+        " (" + String(pct).replace(".", ",") + '%)</span></div><div class="barra"><span style="width:' + Math.max(2, v / max * 100) + '%"></span></div></div>';
+    });
+
+    if (tipo === "ano") {
+      h += "<h3>Mês a mês</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Mês</th><th class='num'>Total</th></tr></thead><tbody>";
+      for (var m = 1; m <= 12; m++) {
+        var ym = selAno.value + "-" + String(m).padStart(2, "0");
+        var s = soma(lista.filter(function (d) { return d.data.slice(0, 7) === ym; }));
+        h += "<tr><td>" + nomeMes(ym) + "</td><td class='num'>" + dinheiro(s) + "</td></tr>";
+      }
+      h += "</tbody></table></div>";
+    }
+
+    h += "<h3>Lista detalhada</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Situação</th><th class='num'>Valor</th></tr></thead><tbody>";
+    ordenar(lista).forEach(function (d) {
+      h += "<tr><td>" + dataBR(d.data) + "</td><td>" + esc(d.desc) + (d.forn ? "<br><small>" + esc(d.forn) + "</small>" : "") +
+        "</td><td>" + esc(cat(d.cat).nome) + "</td><td>" + (d.status === "pago" ? "Paga" : (vencida(d) ? "Vencida" : "A pagar")) +
+        "</td><td class='num'>" + dinheiro(d.valor) + "</td></tr>";
+    });
+    h += "<tr><td colspan='4'><strong>Total</strong></td><td class='num'><strong>" + dinheiro(total) + "</strong></td></tr></tbody></table></div>";
+    $("#rel-conteudo").innerHTML = h;
+  }
+  $("#rel-mes").value = mesAtual();
+  ["#rel-tipo", "#rel-mes", "#rel-ano"].forEach(function (s) { $(s).addEventListener("change", desenharRelatorio); });
+
+  // ---------- Cópia de segurança e Excel ----------
+  function baixar(nome, conteudo, tipo) {
+    var blob = new Blob([conteudo], { type: tipo });
+    var a = el("a", { href: URL.createObjectURL(blob), download: nome });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  $("#btn-backup").onclick = function () {
+    var pacote = { sistema: "despesas-cartorio-trindade", versao: 1, geradoEm: new Date().toISOString(), despesas: despesas };
+    baixar("copia-despesas-cartorio-" + hojeISO() + ".json", JSON.stringify(pacote, null, 1), "application/json");
+    gravarBackupData(new Date().toISOString());
+    aviso("Cópia salva na pasta Downloads. Guarde-a num pen drive ou e-mail.");
+    desenharInicio();
+  };
+  $("#btn-restaurar").onclick = function () { $("#arq-restaurar").value = ""; $("#arq-restaurar").click(); };
+  $("#arq-restaurar").onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var p = JSON.parse(r.result);
+        var lista = Array.isArray(p) ? p : p.despesas;
+        if (!Array.isArray(lista) || lista.some(function (d) { return !d || !d.id || !d.data || typeof d.valor !== "number"; })) throw new Error();
+        if (!confirm("Recuperar a cópia com " + lista.length + " despesa(s)?\n\nAs despesas que estão hoje neste computador serão SUBSTITUÍDAS pelas da cópia.")) return;
+        despesas = lista; gravar(); aviso("Cópia recuperada com sucesso."); desenharInicio();
+      } catch (e) { alert("Este arquivo não é uma cópia de segurança válido deste sistema."); }
+    };
+    r.readAsText(f);
+  };
+  $("#btn-excel").onclick = function () {
+    var cab = ["Data", "Situação", "Tipo de despesa", "Descrição", "Fornecedor", "Forma de pagamento", "Valor", "Fixa mensal", "Observação"];
+    var linhas = [cab].concat(ordenar(despesas).map(function (d) {
+      return [dataBR(d.data), d.status === "pago" ? "Paga" : "A pagar", cat(d.cat).nome, d.desc, d.forn || "", d.forma || "",
+        valorParaCampo(d.valor), d.fixa ? "Sim" : "Não", d.obs || ""];
+    }));
+    var csv = linhas.map(function (l) {
+      return l.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";");
+    }).join("\r\n");
+    baixar("despesas-cartorio-" + hojeISO() + ".csv", "﻿" + csv, "text/csv;charset=utf-8");
+    aviso("Planilha salva na pasta Downloads. Abra com o Excel.");
+  };
+
+  // ---------- Início ----------
+  if (!armazenamentoOk) gravar();
+  desenharInicio();
+})();
+</script>
+</body>
+</html>
