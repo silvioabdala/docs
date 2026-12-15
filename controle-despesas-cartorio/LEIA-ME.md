@@ -2,10 +2,15 @@
 
 Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO.
 
-## Como abrir
-1. Copie o arquivo `index.html` para a Área de Trabalho do computador do cartório.
-2. Dê dois cliques nele. Ele abre no navegador (Chrome ou Edge). Não precisa de internet nem de instalação.
-3. Use sempre **o mesmo computador e o mesmo navegador**, porque as despesas ficam guardadas nele.
+## Como instalar
+Endereço do app: **https://despesas-cartorio-trindade.vercel.app**
+
+- **Celular Android ou computador (Chrome/Edge):** abra o endereço e toque em **Instalar o app** na tela inicial. Se o botão não aparecer, use o menu do navegador (⋮) → **Instalar app** (ou **Adicionar à tela inicial**).
+- **iPhone/iPad (Safari):** abra o endereço, toque em **Compartilhar** (quadrado com seta para cima) → **Adicionar à Tela de Início**.
+
+Depois disso aparece o ícone **Despesas Cartório**. Ele abre como um aplicativo e funciona mesmo sem internet.
+
+As despesas ficam guardadas **no aparelho onde foram lançadas**. Use sempre o mesmo aparelho para lançar. Para passar para outro, use "Salvar cópia de segurança" e depois "Recuperar uma cópia" no aparelho novo.
 
 ## O que faz
 - **Nova despesa**: escolhe o tipo, digita o valor, informa se já foi paga e salva.
