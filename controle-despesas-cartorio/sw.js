@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir mesmo sem internet.
-var VERSAO = "despesas-cartorio-v2";
-var ARQUIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/icone-512.png", "./icones/icone-180.png"];
+var VERSAO = "despesas-cartorio-v3";
+var ARQUIVOS = ["./", "./index.html", "./estilo.css", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/icone-512.png", "./icones/icone-180.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));

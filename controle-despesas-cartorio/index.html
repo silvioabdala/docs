@@ -12,190 +12,99 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Despesas Cartório">
 <meta name="description" content="Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
-<style>
-  :root {
-    --bg: #f4f6f8;
-    --card: #ffffff;
-    --texto: #1a1f24;
-    --suave: #4a5560;
-    --borda: #c9d1d9;
-    --azul: #0b4f8a;
-    --azul-claro: #e6f0fa;
-    --verde: #1b7a3a;
-    --verde-claro: #e5f5ea;
-    --laranja: #a35200;
-    --laranja-claro: #fff1e0;
-    --vermelho: #b42318;
-    --vermelho-claro: #fdecea;
-    --raio: 14px;
-  }
-  * { box-sizing: border-box; }
-  html { font-size: 19px; }
-  body {
-    margin: 0; background: var(--bg); color: var(--texto);
-    font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.45;
-  }
-  header.topo {
-    background: var(--azul); color: #fff; padding: 14px 16px;
-  }
-  header.topo .nome { font-size: 1.15rem; font-weight: 700; margin: 0; }
-  header.topo .sub { font-size: .85rem; opacity: .9; margin: 2px 0 0; }
-  nav.menu {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-    background: #fff; border-bottom: 2px solid var(--borda); padding: 8px;
-    position: sticky; top: 0; z-index: 10;
-  }
-  nav.menu button {
-    font: inherit; font-size: .85rem; font-weight: 600; border: 2px solid transparent;
-    background: transparent; color: var(--azul); padding: 8px 4px; border-radius: 10px;
-    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  }
-  nav.menu button .ic { font-size: 1.5rem; line-height: 1; }
-  nav.menu button.ativo { background: var(--azul-claro); border-color: var(--azul); }
-  main { max-width: 860px; margin: 0 auto; padding: 16px; }
-  section.tela { display: none; }
-  section.tela.ativa { display: block; }
-  h2 { font-size: 1.35rem; margin: 6px 0 14px; }
-  h3 { font-size: 1.1rem; margin: 18px 0 10px; }
-  .cartao {
-    background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio);
-    padding: 16px; margin-bottom: 14px;
-  }
-  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-  .resumo .cx { border-radius: var(--raio); padding: 14px; border: 2px solid; }
-  .resumo .cx .rot { font-size: .85rem; font-weight: 600; }
-  .resumo .cx .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; word-break: break-word; }
-  .cx.total { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
-  .cx.pago { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
-  .cx.apagar { background: var(--laranja-claro); border-color: var(--laranja); color: var(--laranja); }
-  .btn {
-    font: inherit; font-weight: 700; border-radius: 12px; border: 2px solid var(--azul);
-    background: #fff; color: var(--azul); padding: 14px 18px; cursor: pointer; font-size: 1rem;
-  }
-  .btn.principal { background: var(--azul); color: #fff; }
-  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
-  .btn.perigo { border-color: var(--vermelho); color: var(--vermelho); }
-  .btn.grande { width: 100%; font-size: 1.2rem; padding: 20px; }
-  .btn.peq { padding: 8px 12px; font-size: .85rem; border-radius: 10px; }
-  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, nav.menu button:focus-visible {
-    outline: 3px solid #f5a623; outline-offset: 2px;
-  }
-  .linha-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-  .aviso {
-    border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; font-weight: 600;
-    border: 2px solid var(--laranja); background: var(--laranja-claro); color: #6b3600;
-  }
-  .aviso.vermelho { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho); }
-  .aviso .btn { margin-top: 10px; }
-
-  /* Formulário */
-  label.campo { display: block; font-weight: 700; margin: 16px 0 6px; }
-  label.campo small { font-weight: 400; color: var(--suave); }
-  input[type=text], input[type=date], input[type=search], select, textarea {
-    font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--borda);
-    border-radius: 12px; background: #fff; color: var(--texto);
-  }
-  input.valor { font-size: 1.6rem; font-weight: 800; }
-  textarea { min-height: 70px; resize: vertical; }
-  .grade-cat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .grade-cat button, .opcoes button {
-    font: inherit; font-size: .85rem; font-weight: 600; background: #fff; color: var(--texto);
-    border: 2px solid var(--borda); border-radius: 12px; padding: 10px 6px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
-  }
-  .grade-cat button .ic { font-size: 1.6rem; }
-  .grade-cat button.sel, .opcoes button.sel {
-    border-color: var(--azul); background: var(--azul-claro); color: var(--azul);
-    box-shadow: inset 0 0 0 2px var(--azul);
-  }
-  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
-  .opcoes button { flex-direction: row; padding: 12px 14px; font-size: .95rem; }
-  .opcoes.status button.sel[data-v=pago] { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
-  .opcoes.status button.sel[data-v=apagar] { border-color: var(--laranja); background: var(--laranja-claro); color: var(--laranja); box-shadow: inset 0 0 0 2px var(--laranja); }
-  .check { display: flex; gap: 12px; align-items: center; margin-top: 18px; font-weight: 600; cursor: pointer; }
-  .check input { width: 28px; height: 28px; }
-  .erro { color: var(--vermelho); font-weight: 700; margin-top: 6px; display: none; }
-  .erro.vis { display: block; }
-
-  /* Lista */
-  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .filtros .busca { grid-column: 1 / -1; }
-  .item {
-    background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--verde);
-    border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
-  }
-  .item.apagar { border-left-color: var(--laranja); }
-  .item.vencida { border-left-color: var(--vermelho); }
-  .item .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-  .item .desc { font-weight: 700; }
-  .item .v { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
-  .item .meta { color: var(--suave); font-size: .85rem; margin-top: 2px; }
-  .etq { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 6px; margin-right: 4px; }
-  .etq.pago { background: var(--verde-claro); color: var(--verde); }
-  .etq.apagar { background: var(--laranja-claro); color: var(--laranja); }
-  .etq.vencida { background: var(--vermelho-claro); color: var(--vermelho); }
-  .etq.fixa { background: var(--azul-claro); color: var(--azul); }
-  .item .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .vazio { text-align: center; color: var(--suave); padding: 30px 10px; }
-
-  /* Relatório */
-  .barra-linha { margin-bottom: 12px; }
-  .barra-linha .rot { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: .95rem; }
-  .barra { height: 16px; background: #e8ecf0; border-radius: 8px; overflow: hidden; margin-top: 4px; }
-  .barra > span { display: block; height: 100%; background: var(--azul); border-radius: 8px; }
-  table.tab { width: 100%; border-collapse: collapse; font-size: .85rem; }
-  table.tab th, table.tab td { border-bottom: 1px solid var(--borda); padding: 6px 4px; text-align: left; vertical-align: top; }
-  table.tab td.num, table.tab th.num { text-align: right; white-space: nowrap; }
-  .tab-wrap { overflow-x: auto; }
-  .so-impressao { display: none; }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(150%);
-    background: var(--texto); color: #fff; padding: 14px 20px; border-radius: 12px;
-    font-weight: 700; transition: transform .25s; z-index: 50; max-width: calc(100% - 32px); text-align: center;
-  }
-  .toast.vis { transform: translateX(-50%) translateY(0); }
-  .ajuda li { margin-bottom: 8px; }
-
-  @media (max-width: 560px) {
-    html { font-size: 17px; }
-    .resumo { grid-template-columns: 1fr; }
-    .grade-cat { grid-template-columns: repeat(2, 1fr); }
-    .filtros { grid-template-columns: 1fr; }
-  }
-  @media print {
-    html { font-size: 12px; }
-    header.topo, nav.menu, .nao-imprimir, .toast { display: none !important; }
-    body { background: #fff; }
-    main { max-width: none; padding: 0; }
-    section.tela { display: none !important; }
-    section.tela.ativa { display: block !important; }
-    .cartao { border: none; padding: 0; }
-    .so-impressao { display: block; }
-    .barra > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  }
-</style>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
 <header class="topo">
-  <p class="nome">Despesas do Cartório</p>
-  <p class="sub">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</p>
+  <div class="usuario-topo">
+    <div>
+      <p class="nome">Despesas do Cartório</p>
+      <p class="sub">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</p>
+    </div>
+    <div id="topo-usuario" hidden>
+      <span class="quem" id="quem"></span>
+      <button class="btn-sair" id="btn-sair">Sair</button>
+    </div>
+  </div>
 </header>
 
-<nav class="menu" aria-label="Menu principal">
+<nav class="menu" id="menu" aria-label="Menu principal" hidden>
   <button data-ir="inicio" class="ativo"><span class="ic" aria-hidden="true">🏠</span>Início</button>
   <button data-ir="nova"><span class="ic" aria-hidden="true">➕</span>Nova despesa</button>
   <button data-ir="lista"><span class="ic" aria-hidden="true">📋</span>Despesas</button>
   <button data-ir="relatorio"><span class="ic" aria-hidden="true">📊</span>Relatório</button>
+  <button data-ir="equipe" id="menu-equipe" hidden><span class="ic" aria-hidden="true">👥</span>Equipe</button>
 </nav>
 
 <main>
 
+  <!-- ============ CARREGANDO ============ -->
+  <section class="tela ativa" id="tela-carregando">
+    <div class="carregando" id="txt-carregando">Abrindo…</div>
+  </section>
+
+  <!-- ============ ENTRAR ============ -->
+  <section class="tela" id="tela-entrar">
+    <div class="entrada cartao">
+      <h2 id="titulo-entrar">Entrar</h2>
+
+      <form id="form-entrar" novalidate>
+        <label class="campo" for="e-email">Seu e-mail</label>
+        <input type="email" id="e-email" autocomplete="username" inputmode="email">
+        <label class="campo" for="e-senha">Sua senha</label>
+        <input type="password" id="e-senha" autocomplete="current-password">
+        <button type="submit" class="btn principal grande">Entrar</button>
+        <button type="button" class="link" id="ir-cadastro">Primeiro acesso? Criar minha conta</button>
+        <button type="button" class="link" id="ir-esqueci">Esqueci minha senha</button>
+      </form>
+
+      <form id="form-cadastro" novalidate hidden>
+        <label class="campo" for="c-nome">Seu nome</label>
+        <input type="text" id="c-nome" autocomplete="name">
+        <label class="campo" for="c-email">Seu e-mail</label>
+        <input type="email" id="c-email" autocomplete="username" inputmode="email">
+        <label class="campo" for="c-senha">Crie uma senha <small>(pelo menos 6 letras ou números)</small></label>
+        <input type="password" id="c-senha" autocomplete="new-password">
+        <button type="submit" class="btn principal grande">Criar minha conta</button>
+        <button type="button" class="link" data-voltar>Já tenho conta — Entrar</button>
+      </form>
+
+      <form id="form-esqueci" novalidate hidden>
+        <p>Digite seu e-mail. Vamos enviar um link para você criar uma senha nova.</p>
+        <label class="campo" for="r-email">Seu e-mail</label>
+        <input type="email" id="r-email" autocomplete="username" inputmode="email">
+        <button type="submit" class="btn principal grande">Enviar link</button>
+        <button type="button" class="link" data-voltar>Voltar</button>
+      </form>
+
+      <form id="form-nova-senha" novalidate hidden>
+        <p>Digite sua senha nova.</p>
+        <label class="campo" for="n-senha">Senha nova <small>(pelo menos 6 letras ou números)</small></label>
+        <input type="password" id="n-senha" autocomplete="new-password">
+        <button type="submit" class="btn principal grande">Salvar senha nova</button>
+      </form>
+
+      <div class="msg" id="msg-entrar" role="alert"></div>
+    </div>
+  </section>
+
+  <!-- ============ AGUARDANDO APROVAÇÃO ============ -->
+  <section class="tela" id="tela-aguardando">
+    <div class="entrada cartao">
+      <h2>⏳ Aguardando liberação</h2>
+      <p>Sua conta foi criada. Agora o responsável pelo cartório precisa <strong>liberar seu acesso</strong>.</p>
+      <p>Avise a ele. Depois que ele liberar, toque no botão abaixo.</p>
+      <button class="btn principal grande" id="btn-verificar">Já fui liberado — entrar</button>
+      <button class="link" id="btn-sair2">Sair</button>
+    </div>
+  </section>
+
   <!-- ============ INÍCIO ============ -->
-  <section class="tela ativa" id="tela-inicio">
+  <section class="tela" id="tela-inicio">
     <h2 id="titulo-mes">Resumo do mês</h2>
-    <div id="aviso-armazenamento"></div>
+    <div id="aviso-local"></div>
     <div id="aviso-vencidas"></div>
     <div id="aviso-fixas"></div>
     <div class="aviso" id="cx-instalar" style="border-color:var(--azul);background:var(--azul-claro);color:var(--azul)" hidden>
@@ -208,29 +117,28 @@
       <div class="cx pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
       <div class="cx apagar"><div class="rot">Falta pagar</div><div class="val" id="r-apagar">R$ 0,00</div></div>
     </div>
+    <p class="sincronia" id="sincronia"></p>
     <button class="btn principal grande" data-ir="nova">➕ Lançar nova despesa</button>
     <h3>Próximas contas a pagar</h3>
     <div id="proximas"></div>
-    <div id="aviso-backup"></div>
     <div class="cartao">
-      <h3 style="margin-top:0">Cópia de segurança</h3>
-      <p style="margin-top:0">As despesas ficam guardadas <strong>neste computador</strong>. Faça uma cópia de segurança toda semana e guarde o arquivo num pen drive ou no e-mail.</p>
+      <h3 style="margin-top:0">Planilha e cópia</h3>
+      <p style="margin-top:0">As despesas ficam guardadas <strong>no sistema</strong> e aparecem em todos os aparelhos da equipe. Se quiser, baixe uma planilha ou uma cópia para o seu computador.</p>
       <div class="linha-btns">
-        <button class="btn verde" id="btn-backup">💾 Salvar cópia de segurança</button>
-        <button class="btn" id="btn-restaurar">📂 Recuperar uma cópia</button>
-        <button class="btn" id="btn-excel">📄 Exportar para Excel</button>
+        <button class="btn" id="btn-excel">📄 Baixar planilha (Excel)</button>
+        <button class="btn" id="btn-backup">💾 Baixar cópia completa</button>
+        <button class="btn" id="btn-importar">📂 Importar uma cópia</button>
       </div>
-      <input type="file" id="arq-restaurar" accept=".json,application/json" hidden>
-      <p id="ultimo-backup" style="color:var(--suave);margin-bottom:0"></p>
+      <input type="file" id="arq-importar" accept=".json,application/json" hidden>
     </div>
     <details class="cartao ajuda">
       <summary style="font-weight:700;cursor:pointer">❓ Como usar (clique para abrir)</summary>
       <ol>
         <li>Clique em <strong>Nova despesa</strong>, escolha o tipo, digite o valor e clique em <strong>Salvar</strong>.</li>
         <li>Conta que ainda não foi paga: marque <strong>A pagar</strong> e informe o vencimento. Quando pagar, abra <strong>Despesas</strong> e clique em <strong>Marcar como paga</strong>.</li>
-        <li>Conta que se repete todo mês (aluguel, energia, salário): marque <strong>Repete todo mês</strong>. No mês seguinte o sistema oferece um botão para lançar todas de uma vez.</li>
+        <li>Conta que se repete todo mês (aluguel, energia, salário): marque <strong>Repete todo mês</strong>. No mês seguinte aparece um botão para lançar todas de uma vez.</li>
         <li>No <strong>Relatório</strong> você vê o total por tipo de despesa e pode <strong>imprimir</strong>.</li>
-        <li>Toda semana clique em <strong>Salvar cópia de segurança</strong>.</li>
+        <li>Tudo o que um colega lança aparece para os outros. Não precisa fazer cópia de segurança.</li>
       </ol>
     </details>
   </section>
@@ -276,7 +184,7 @@
       <label class="check"><input type="checkbox" id="f-fixa"> Repete todo mês (despesa fixa)</label>
 
       <div class="linha-btns" style="margin-top:22px">
-        <button type="submit" class="btn principal grande">💾 Salvar despesa</button>
+        <button type="submit" class="btn principal grande" id="btn-salvar">💾 Salvar despesa</button>
         <button type="button" class="btn" id="btn-cancelar" style="width:100%">Cancelar</button>
       </div>
     </form>
@@ -330,6 +238,15 @@
     <div class="cartao" id="rel-conteudo"></div>
   </section>
 
+  <!-- ============ EQUIPE (administrador) ============ -->
+  <section class="tela" id="tela-equipe">
+    <h2>Equipe</h2>
+    <div class="cartao">
+      <p style="margin-top:0"><strong>Para dar acesso a alguém:</strong> peça para a pessoa abrir o app e tocar em <em>Primeiro acesso? Criar minha conta</em>. O nome dela vai aparecer aqui. Toque em <strong>Liberar acesso</strong>.</p>
+    </div>
+    <div id="lista-equipe"></div>
+  </section>
+
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -338,8 +255,10 @@
 (function () {
   "use strict";
 
-  var CHAVE = "cartorio-trindade-despesas-v1";
-  var CHAVE_BACKUP = "cartorio-trindade-ultimo-backup";
+  // ---------- Conexão com o sistema ----------
+  var SUPABASE_URL = "https://lczytbszbmicjjdkxnal.supabase.co";
+  var SUPABASE_CHAVE = "sb_publishable_vXixL2DnE0KfNGRxATjLvg_h1C2LBf0"; // chave pública; o acesso é controlado pelas regras do banco
+  var CHAVE_LOCAL_ANTIGA = "cartorio-trindade-despesas-v1"; // versão anterior (dados só no aparelho)
 
   var CATEGORIAS = [
     { id: "pessoal",    nome: "Salários e encargos",       ic: "👥" },
@@ -361,24 +280,6 @@
   var FORMAS = ["PIX", "Boleto", "Dinheiro", "Transferência", "Cartão", "Débito automático"];
   var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 
-  // ---------- Armazenamento ----------
-  var armazenamentoOk = true;
-  var despesas = carregar();
-
-  function carregar() {
-    try {
-      var txt = localStorage.getItem(CHAVE);
-      var d = txt ? JSON.parse(txt) : [];
-      return Array.isArray(d) ? d : [];
-    } catch (e) { armazenamentoOk = false; return []; }
-  }
-  function gravar() {
-    try { localStorage.setItem(CHAVE, JSON.stringify(despesas)); armazenamentoOk = true; }
-    catch (e) { armazenamentoOk = false; }
-  }
-  function lerBackupData() { try { return localStorage.getItem(CHAVE_BACKUP); } catch (e) { return null; } }
-  function gravarBackupData(v) { try { localStorage.setItem(CHAVE_BACKUP, v); } catch (e) {} }
-
   // ---------- Utilidades ----------
   function $(s) { return document.querySelector(s); }
   function el(tag, attrs, html) {
@@ -392,24 +293,23 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function novoId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    });
+  }
   function hojeISO() {
     var d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   function mesAtual() { return hojeISO().slice(0, 7); }
-  function dinheiro(centavos) {
-    return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  }
-  function dataBR(iso) {
-    if (!iso) return "";
-    var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0];
-  }
+  function dinheiro(c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+  function dataBR(iso) { if (!iso) return ""; var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
   function nomeMes(ym) {
     var p = ym.split("-"); var m = MESES[parseInt(p[1], 10) - 1];
     return m.charAt(0).toUpperCase() + m.slice(1) + " de " + p[0];
   }
-  // Aceita "1.250,50", "1250,5", "1250.50", "R$ 80"
   function lerValor(txt) {
     var s = String(txt || "").replace(/[R$\s]/g, "");
     if (!s) return 0;
@@ -419,58 +319,238 @@
     var n = Number(s);
     return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
   }
-  function valorParaCampo(c) {
-    return (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  function valorParaCampo(c) { return (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function cat(id) {
     for (var i = 0; i < CATEGORIAS.length; i++) if (CATEGORIAS[i].id === id) return CATEGORIAS[i];
     return CATEGORIAS[CATEGORIAS.length - 1];
   }
-  // Data de referência: data de pagamento se paga; vencimento se a pagar
-  function dataRef(d) { return d.data; }
   function vencida(d) { return d.status === "apagar" && d.data < hojeISO(); }
-  function doMes(ym) { return despesas.filter(function (d) { return dataRef(d).slice(0, 7) === ym; }); }
+  function doMes(ym) { return despesas.filter(function (d) { return d.data.slice(0, 7) === ym; }); }
   function soma(lista) { return lista.reduce(function (t, d) { return t + d.valor; }, 0); }
-  function ordenar(lista) {
-    return lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
-  }
+  function ordenar(lista) { return lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }); }
 
   var toastTimer;
-  function aviso(msg) {
+  function aviso(msg, longo) {
     var t = $("#toast"); t.textContent = msg; t.classList.add("vis");
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("vis"); }, 3000);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("vis"); }, longo ? 6000 : 3200);
+  }
+  function traduzErro(e) {
+    var m = String((e && (e.message || e.error_description)) || e || "");
+    if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "Sem conexão com a internet. Verifique a internet e tente de novo.";
+    if (/Invalid login credentials/i.test(m)) return "E-mail ou senha errados.";
+    if (/Email not confirmed/i.test(m)) return "Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.";
+    if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use “Entrar”.";
+    if (/Password should be at least|weak/i.test(m)) return "A senha precisa ter pelo menos 6 letras ou números.";
+    if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+    if (/valid email|invalid.*email|Unable to validate email/i.test(m)) return "Este e-mail não parece certo. Confira.";
+    if (/JWT|session|not authenticated/i.test(m)) return "Sua sessão terminou. Entre de novo.";
+    if (/administrador/i.test(m)) return m.replace(/^.*?(É preciso)/, "$1");
+    if (/row-level security|permission denied/i.test(m)) return "Você não tem permissão para isso. Fale com o responsável.";
+    return "Não deu certo. Tente de novo. (" + m + ")";
   }
 
-  // ---------- Navegação ----------
-  function ir(tela) {
+  // ---------- Telas ----------
+  var telaAtual = "carregando";
+  function mostrar(tela) {
+    telaAtual = tela;
     document.querySelectorAll("section.tela").forEach(function (s) { s.classList.remove("ativa"); });
     $("#tela-" + tela).classList.add("ativa");
-    document.querySelectorAll("nav.menu button").forEach(function (b) {
-      b.classList.toggle("ativo", b.getAttribute("data-ir") === tela);
-    });
+    var dentro = ["inicio", "nova", "lista", "relatorio", "equipe"].indexOf(tela) >= 0;
+    $("#menu").hidden = !dentro;
+    document.querySelectorAll("nav.menu button").forEach(function (b) { b.classList.toggle("ativo", b.getAttribute("data-ir") === tela); });
+    window.scrollTo(0, 0);
+  }
+  function ir(tela) {
+    mostrar(tela);
     if (tela === "nova" && !$("#f-id").value) limparForm();
     if (tela === "inicio") desenharInicio();
     if (tela === "lista") desenharLista();
     if (tela === "relatorio") desenharRelatorio();
-    window.scrollTo(0, 0);
+    if (tela === "equipe") carregarEquipe();
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-ir]");
     if (b) { if (b.getAttribute("data-ir") === "nova") $("#f-id").value = ""; ir(b.getAttribute("data-ir")); }
   });
 
+  // ---------- Sistema indisponível (sem internet ao abrir) ----------
+  if (!window.supabase || !window.supabase.createClient) {
+    $("#txt-carregando").innerHTML = "📡 Sem internet.<br>O app precisa de internet para mostrar as despesas da equipe.<br><br>" +
+      '<button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+    return;
+  }
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  // ---------- Estado ----------
+  var despesas = [];
+  var eu = null;          // { user_id, nome, email, papel, aprovado }
+  var ultimaCarga = null;
+  var carregandoAgora = false;
+
+  function doBanco(r) {
+    return { id: r.id, serie: r.serie, cat: r.cat, valor: Number(r.valor_centavos), desc: r.descricao, status: r.status,
+      data: r.data, forma: r.forma, forn: r.fornecedor, obs: r.obs, fixa: r.fixa };
+  }
+  function paraBanco(d) {
+    return { id: d.id, serie: d.serie || null, cat: d.cat, valor_centavos: d.valor, descricao: d.desc || "", status: d.status,
+      data: d.data, forma: d.forma || "", fornecedor: d.forn || "", obs: d.obs || "", fixa: !!d.fixa };
+  }
+
+  async function carregarDespesas() {
+    if (carregandoAgora) return;
+    carregandoAgora = true;
+    try {
+      var todas = [], de = 0, PAG = 1000;
+      while (true) {
+        var r = await sb.from("despesas").select("*").order("data").order("criado_em").range(de, de + PAG - 1);
+        if (r.error) throw r.error;
+        todas = todas.concat(r.data);
+        if (r.data.length < PAG) break;
+        de += PAG;
+      }
+      despesas = todas.map(doBanco);
+      ultimaCarga = new Date();
+    } finally { carregandoAgora = false; }
+  }
+  async function atualizarTudo(silencioso) {
+    try { await carregarDespesas(); }
+    catch (e) { if (!silencioso) aviso(traduzErro(e), true); return; }
+    if (telaAtual === "inicio") desenharInicio();
+    else if (telaAtual === "lista") desenharLista();
+    else if (telaAtual === "relatorio") desenharRelatorio();
+  }
+  // Mantém em dia com o que os colegas lançam
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && eu && eu.aprovado) atualizarTudo(true); });
+  setInterval(function () { if (!document.hidden && eu && eu.aprovado && telaAtual !== "nova") atualizarTudo(true); }, 60000);
+
+  // ---------- Entrar / sair ----------
+  function msgEntrar(txt, ok) {
+    var m = $("#msg-entrar"); m.textContent = txt || ""; m.className = "msg" + (txt ? " vis " + (ok ? "ok-msg" : "erro-msg") : "");
+  }
+  function formEntrar(qual) {
+    ["form-entrar", "form-cadastro", "form-esqueci", "form-nova-senha"].forEach(function (f) { $("#" + f).hidden = f !== qual; });
+    $("#titulo-entrar").textContent = { "form-entrar": "Entrar", "form-cadastro": "Criar minha conta", "form-esqueci": "Esqueci minha senha", "form-nova-senha": "Senha nova" }[qual];
+    msgEntrar("");
+  }
+  $("#ir-cadastro").onclick = function () { formEntrar("form-cadastro"); };
+  $("#ir-esqueci").onclick = function () { $("#r-email").value = $("#e-email").value; formEntrar("form-esqueci"); };
+  document.querySelectorAll("[data-voltar]").forEach(function (b) { b.onclick = function () { formEntrar("form-entrar"); }; });
+
+  async function ocupado(botao, fn) {
+    var txt = botao.textContent; botao.disabled = true; botao.textContent = "Aguarde…";
+    try { return await fn(); } finally { botao.disabled = false; botao.textContent = txt; }
+  }
+
+  $("#form-entrar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("#e-email").value.trim(), senha = $("#e-senha").value;
+    if (!email || !senha) { msgEntrar("Preencha o e-mail e a senha."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.signInWithPassword({ email: email, password: senha });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      $("#e-senha").value = ""; await iniciarSessao(r.data.session);
+    });
+  });
+  $("#form-cadastro").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nome = $("#c-nome").value.trim(), email = $("#c-email").value.trim(), senha = $("#c-senha").value;
+    if (!nome || !email || !senha) { msgEntrar("Preencha nome, e-mail e senha."); return; }
+    if (senha.length < 6) { msgEntrar("A senha precisa ter pelo menos 6 letras ou números."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.signUp({ email: email, password: senha, options: { data: { nome: nome }, emailRedirectTo: location.origin + location.pathname } });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) { msgEntrar("Este e-mail já tem conta. Use “Entrar”."); return; }
+      $("#c-senha").value = "";
+      if (r.data.session) { await iniciarSessao(r.data.session); return; }
+      formEntrar("form-entrar"); $("#e-email").value = email;
+      msgEntrar("Conta criada! Enviamos um e-mail para " + email + ". Abra a mensagem e toque no link para confirmar. Depois volte aqui e entre.", true);
+    });
+  });
+  $("#form-esqueci").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("#r-email").value.trim();
+    if (!email) { msgEntrar("Digite seu e-mail."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      msgEntrar("Pronto! Se este e-mail tiver conta, chegará uma mensagem com o link para criar a senha nova.", true);
+    });
+  });
+  $("#form-nova-senha").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var senha = $("#n-senha").value;
+    if (senha.length < 6) { msgEntrar("A senha precisa ter pelo menos 6 letras ou números."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.updateUser({ password: senha });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      $("#n-senha").value = ""; aviso("Senha nova salva! ✅");
+      var s = await sb.auth.getSession(); await iniciarSessao(s.data.session);
+    });
+  });
+
+  async function sair() {
+    await sb.auth.signOut();
+    eu = null; despesas = [];
+    $("#topo-usuario").hidden = true; formEntrar("form-entrar"); mostrar("entrar");
+  }
+  $("#btn-sair").onclick = function () { if (confirm("Sair do app neste aparelho?")) sair(); };
+  $("#btn-sair2").onclick = sair;
+  $("#btn-verificar").onclick = function () {
+    var b = this; ocupado(b, async function () { var s = await sb.auth.getSession(); await iniciarSessao(s.data.session); });
+  };
+
+  var emRecuperacao = false;
+  sb.auth.onAuthStateChange(function (evento) {
+    if (evento === "PASSWORD_RECOVERY") { emRecuperacao = true; mostrar("entrar"); formEntrar("form-nova-senha"); }
+  });
+
+  async function iniciarSessao(sessao) {
+    if (!sessao) { mostrar("entrar"); formEntrar("form-entrar"); return; }
+    if (emRecuperacao && !$("#form-nova-senha").hidden) return;
+    emRecuperacao = false;
+    mostrar("carregando"); $("#txt-carregando").textContent = "Abrindo…";
+    var r = await sb.from("membros").select("*").eq("user_id", sessao.user.id).maybeSingle();
+    if (r.error) {
+      $("#txt-carregando").innerHTML = esc(traduzErro(r.error)) + '<br><br><button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+      return;
+    }
+    eu = r.data || { user_id: sessao.user.id, email: sessao.user.email, nome: "", papel: "usuario", aprovado: false };
+    $("#quem").textContent = "👤 " + (eu.nome || eu.email);
+    $("#topo-usuario").hidden = false;
+    if (!eu.aprovado) { mostrar("aguardando"); return; }
+    $("#menu-equipe").hidden = eu.papel !== "admin";
+    $("#menu").style.gridTemplateColumns = "repeat(" + (eu.papel === "admin" ? 5 : 4) + ", 1fr)";
+    $("#txt-carregando").textContent = "Buscando as despesas…";
+    try { await carregarDespesas(); }
+    catch (e) {
+      $("#txt-carregando").innerHTML = esc(traduzErro(e)) + '<br><br><button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+      return;
+    }
+    ir("inicio");
+  }
+
   // ---------- Início ----------
+  function dadosLocaisAntigos() {
+    try { var d = JSON.parse(localStorage.getItem(CHAVE_LOCAL_ANTIGA) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+  }
   function desenharInicio() {
-    var ym = mesAtual(); var lista = doMes(ym);
+    var ym = mesAtual(), lista = doMes(ym);
     $("#titulo-mes").textContent = "Resumo de " + nomeMes(ym);
     var pagas = lista.filter(function (d) { return d.status === "pago"; });
     var abertas = lista.filter(function (d) { return d.status === "apagar"; });
     $("#r-total").textContent = dinheiro(soma(lista));
     $("#r-pago").textContent = dinheiro(soma(pagas));
     $("#r-apagar").textContent = dinheiro(soma(abertas));
+    $("#sincronia").textContent = ultimaCarga ? "Atualizado às " + ultimaCarga.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
-    $("#aviso-armazenamento").innerHTML = armazenamentoOk ? "" :
-      '<div class="aviso vermelho">⚠️ Este navegador não está deixando guardar as despesas. Não use janela anônima. Se o problema continuar, chame quem cuida da informática.</div>';
+    var antigas = dadosLocaisAntigos();
+    $("#aviso-local").innerHTML = antigas.length ?
+      '<div class="aviso">📱 Este aparelho tem ' + antigas.length + " despesa(s) lançada(s) na versão antiga do app, que ainda não estão no sistema.<br>" +
+      '<button class="btn principal" id="enviar-antigas">Enviar para o sistema</button></div>' : "";
+    var ba = $("#enviar-antigas");
+    if (ba) ba.onclick = function () { importarLista(antigas, this, function () { try { localStorage.removeItem(CHAVE_LOCAL_ANTIGA); } catch (e) {} }); };
 
     var venc = despesas.filter(vencida);
     $("#aviso-vencidas").innerHTML = venc.length ?
@@ -485,61 +565,48 @@
       " que ainda não foram lançadas neste mês (" + pend.map(function (p) { return esc(p.desc || cat(p.cat).nome); }).join(", ") +
       ').<br><button class="btn principal" id="lancar-fixas">Lançar despesas fixas de ' + MESES[parseInt(ym.slice(5), 10) - 1] + "</button></div>" : "";
     var bf = $("#lancar-fixas");
-    if (bf) bf.onclick = function () { lancarFixas(ym); };
+    if (bf) bf.onclick = function () { lancarFixas(ym, this); };
 
     var prox = ordenar(despesas.filter(function (d) { return d.status === "apagar"; })).slice(0, 5);
     var box = $("#proximas"); box.innerHTML = "";
     if (!prox.length) box.innerHTML = '<div class="cartao vazio">Nenhuma conta a pagar. 👍</div>';
     prox.forEach(function (d) { box.appendChild(cartaoItem(d)); });
-
-    var ub = lerBackupData();
-    $("#ultimo-backup").textContent = ub ? "Última cópia de segurança: " + new Date(ub).toLocaleString("pt-BR") : "Nenhuma cópia de segurança foi feita ainda.";
-    var dias = ub ? (Date.now() - new Date(ub).getTime()) / 864e5 : Infinity;
-    $("#aviso-backup").innerHTML = despesas.length && dias > 7 ?
-      '<div class="aviso">💾 Já faz mais de uma semana sem cópia de segurança. Clique em <strong>Salvar cópia de segurança</strong> logo abaixo.</div>' : "";
   }
 
   // ---------- Despesas fixas ----------
   function fixasPendentes(ym) {
-    var ultimaPorSerie = {};
+    var ultima = {};
     despesas.forEach(function (d) {
       if (!d.fixa || !d.serie) return;
-      var u = ultimaPorSerie[d.serie];
-      if (!u || d.data > u.data) ultimaPorSerie[d.serie] = d;
+      if (!ultima[d.serie] || d.data > ultima[d.serie].data) ultima[d.serie] = d;
     });
-    var pend = [];
-    for (var s in ultimaPorSerie) {
-      var u = ultimaPorSerie[s];
-      if (u.data.slice(0, 7) < ym) pend.push(u);
-    }
-    return pend;
+    return Object.keys(ultima).map(function (k) { return ultima[k]; }).filter(function (u) { return u.data.slice(0, 7) < ym; });
   }
-  function lancarFixas(ym) {
-    var pend = fixasPendentes(ym);
-    var ano = parseInt(ym.slice(0, 4), 10), mes = parseInt(ym.slice(5), 10);
-    var ultimoDia = new Date(ano, mes, 0).getDate();
-    pend.forEach(function (u) {
-      var dia = Math.min(parseInt(u.data.slice(8), 10), ultimoDia);
-      despesas.push({
-        id: novoId(), serie: u.serie, cat: u.cat, valor: u.valor, desc: u.desc, forn: u.forn,
-        forma: u.forma, obs: "", fixa: true, status: "apagar",
-        data: ym + "-" + String(dia).padStart(2, "0"), criado: new Date().toISOString()
+  function lancarFixas(ym, botao) {
+    ocupado(botao, async function () {
+      await carregarDespesas(); // evita lançar em dobro se um colega acabou de lançar
+      var pend = fixasPendentes(ym);
+      if (!pend.length) { aviso("As despesas fixas deste mês já foram lançadas."); desenharInicio(); return; }
+      var ano = parseInt(ym.slice(0, 4), 10), mes = parseInt(ym.slice(5), 10), ultimoDia = new Date(ano, mes, 0).getDate();
+      var novas = pend.map(function (u) {
+        var dia = Math.min(parseInt(u.data.slice(8), 10), ultimoDia);
+        return paraBanco({ id: novoId(), serie: u.serie, cat: u.cat, valor: u.valor, desc: u.desc, forn: u.forn, forma: u.forma,
+          obs: "", fixa: true, status: "apagar", data: ym + "-" + String(dia).padStart(2, "0") });
       });
+      var r = await sb.from("despesas").insert(novas);
+      if (r.error) { aviso(traduzErro(r.error), true); return; }
+      aviso(novas.length + " despesa(s) fixa(s) lançada(s) como a pagar. Confira os valores.", true);
+      await atualizarTudo();
     });
-    gravar();
-    aviso(pend.length + " despesa(s) fixa(s) lançada(s) como a pagar. Confira os valores.");
-    desenharInicio();
   }
 
   // ---------- Formulário ----------
   var formCat = "", formStatus = "pago", formForma = "PIX";
-
   (function montarForm() {
     var g = $("#f-cat");
     CATEGORIAS.forEach(function (c) {
-      var b = el("button", { type: "button", "data-v": c.id, role: "radio", "aria-checked": "false" },
-        '<span class="ic" aria-hidden="true">' + c.ic + "</span>" + esc(c.nome));
-      g.appendChild(b);
+      g.appendChild(el("button", { type: "button", "data-v": c.id, role: "radio", "aria-checked": "false" },
+        '<span class="ic" aria-hidden="true">' + c.ic + "</span>" + esc(c.nome)));
     });
     g.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
@@ -547,14 +614,9 @@
     });
     var f = $("#f-forma");
     FORMAS.forEach(function (x) { f.appendChild(el("button", { type: "button", "data-v": x }, esc(x))); });
-    f.addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return; formForma = b.getAttribute("data-v"); marcar(f, formForma);
-    });
-    $("#f-status").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return; formStatus = b.getAttribute("data-v"); atualizarStatusForm();
-    });
+    f.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; formForma = b.getAttribute("data-v"); marcar(f, formForma); });
+    $("#f-status").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; formStatus = b.getAttribute("data-v"); atualizarStatusForm(); });
   })();
-
   function marcar(grupo, v) {
     grupo.querySelectorAll("button").forEach(function (b) {
       var s = b.getAttribute("data-v") === v; b.classList.toggle("sel", s);
@@ -568,8 +630,8 @@
   function atualizarSugestoes() {
     var ds = {}, fs = {};
     despesas.forEach(function (d) { if (d.desc) ds[d.desc] = 1; if (d.forn) fs[d.forn] = 1; });
-    $("#sugestoes-desc").innerHTML = Object.keys(ds).slice(0, 200).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
-    $("#sugestoes-forn").innerHTML = Object.keys(fs).slice(0, 200).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+    $("#sugestoes-desc").innerHTML = Object.keys(ds).slice(0, 300).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+    $("#sugestoes-forn").innerHTML = Object.keys(fs).slice(0, 300).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
   }
   function limparForm() {
     $("#titulo-form").textContent = "Nova despesa";
@@ -592,9 +654,7 @@
     document.querySelectorAll(".erro").forEach(function (x) { x.classList.remove("vis"); });
     atualizarSugestoes();
   }
-  $("#f-valor").addEventListener("blur", function () {
-    var c = lerValor(this.value); if (c) this.value = valorParaCampo(c);
-  });
+  $("#f-valor").addEventListener("blur", function () { var c = lerValor(this.value); if (c) this.value = valorParaCampo(c); });
   $("#btn-cancelar").onclick = function () { $("#f-id").value = ""; ir("inicio"); };
 
   $("#form").addEventListener("submit", function (e) {
@@ -607,18 +667,25 @@
 
     var id = $("#f-id").value;
     var existente = id && despesas.find(function (x) { return x.id === id; });
-    var reg = existente || { id: novoId(), criado: new Date().toISOString() };
-    reg.cat = formCat; reg.valor = valor; reg.desc = $("#f-desc").value.trim() || cat(formCat).nome;
-    reg.status = formStatus; reg.data = data; reg.forma = formForma;
-    reg.forn = $("#f-forn").value.trim(); reg.obs = $("#f-obs").value.trim();
-    reg.fixa = $("#f-fixa").checked;
+    var reg = {
+      id: existente ? existente.id : novoId(), cat: formCat, valor: valor, desc: $("#f-desc").value.trim() || cat(formCat).nome,
+      status: formStatus, data: data, forma: formForma, forn: $("#f-forn").value.trim(), obs: $("#f-obs").value.trim(),
+      fixa: $("#f-fixa").checked, serie: existente ? existente.serie : null
+    };
     if (reg.fixa && !reg.serie) reg.serie = reg.id;
-    if (!reg.fixa) delete reg.serie;
-    if (!existente) despesas.push(reg);
-    gravar();
-    $("#f-id").value = "";
-    aviso(existente ? "Despesa alterada." : "Despesa salva! ✅");
-    ir(existente ? "lista" : "inicio");
+    if (!reg.fixa) reg.serie = null;
+
+    ocupado($("#btn-salvar"), async function () {
+      var r = existente
+        ? await sb.from("despesas").update(paraBanco(reg)).eq("id", reg.id).select()
+        : await sb.from("despesas").insert(paraBanco(reg)).select();
+      if (r.error) { aviso(traduzErro(r.error), true); return; }
+      if (existente && (!r.data || !r.data.length)) { aviso("Esta despesa foi excluída por outra pessoa.", true); }
+      $("#f-id").value = "";
+      aviso(existente ? "Despesa alterada. ✅" : "Despesa salva! ✅");
+      await carregarDespesas().catch(function () {});
+      ir(existente ? "lista" : "inicio");
+    });
   });
 
   // ---------- Lista ----------
@@ -645,20 +712,23 @@
         if (resp === null) return;
         var m = resp.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
         if (!m) { aviso("Data inválida. Use o formato 25/12/2026."); return; }
-        d.status = "pago"; d.data = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
-        gravar(); aviso("Conta marcada como paga. ✅"); atualizarTelaAtual();
+        var nd = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+        ocupado(b, async function () {
+          var r = await sb.from("despesas").update({ status: "pago", data: nd }).eq("id", d.id);
+          if (r.error) { aviso(traduzErro(r.error), true); return; }
+          aviso("Conta marcada como paga. ✅"); await atualizarTudo();
+        });
       }
       if (a === "excluir") {
-        if (!confirm("Excluir esta despesa?\n\n" + d.desc + " — " + dinheiro(d.valor) + "\n\nIsso não pode ser desfeito.")) return;
-        despesas = despesas.filter(function (x) { return x.id !== d.id; });
-        gravar(); aviso("Despesa excluída."); atualizarTelaAtual();
+        if (!confirm("Excluir esta despesa?\n\n" + d.desc + " — " + dinheiro(d.valor) + "\n\nEla some para toda a equipe. Isso não pode ser desfeito.")) return;
+        ocupado(b, async function () {
+          var r = await sb.from("despesas").delete().eq("id", d.id);
+          if (r.error) { aviso(traduzErro(r.error), true); return; }
+          aviso("Despesa excluída."); await atualizarTudo();
+        });
       }
     });
     return div;
-  }
-  function atualizarTelaAtual() {
-    if ($("#tela-lista").classList.contains("ativa")) desenharLista();
-    else desenharInicio();
   }
   function desenharLista() {
     var ym = $("#l-mes").value, st = $("#l-status").value, q = $("#l-busca").value.trim().toLowerCase();
@@ -690,14 +760,9 @@
     selAno.value = atual;
 
     var per, lista;
-    if (tipo === "mes") {
-      per = $("#rel-mes").value || mesAtual();
-      lista = doMes(per); per = nomeMes(per);
-    } else {
-      per = selAno.value; lista = despesas.filter(function (d) { return d.data.slice(0, 4) === per; }); per = "Ano de " + per;
-    }
-    var total = soma(lista);
-    var pagas = soma(lista.filter(function (d) { return d.status === "pago"; }));
+    if (tipo === "mes") { per = $("#rel-mes").value || mesAtual(); lista = doMes(per); per = nomeMes(per); }
+    else { per = selAno.value; lista = despesas.filter(function (d) { return d.data.slice(0, 4) === per; }); per = "Ano de " + per; }
+    var total = soma(lista), pagas = soma(lista.filter(function (d) { return d.status === "pago"; }));
     var porCat = {};
     lista.forEach(function (d) { porCat[d.cat] = (porCat[d.cat] || 0) + d.valor; });
     var cats = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; });
@@ -716,17 +781,14 @@
       h += '<div class="barra-linha"><div class="rot"><span>' + c.ic + " " + esc(c.nome) + "</span><span>" + dinheiro(v) +
         " (" + String(pct).replace(".", ",") + '%)</span></div><div class="barra"><span style="width:' + Math.max(2, v / max * 100) + '%"></span></div></div>';
     });
-
     if (tipo === "ano") {
       h += "<h3>Mês a mês</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Mês</th><th class='num'>Total</th></tr></thead><tbody>";
       for (var m = 1; m <= 12; m++) {
         var ym = selAno.value + "-" + String(m).padStart(2, "0");
-        var s = soma(lista.filter(function (d) { return d.data.slice(0, 7) === ym; }));
-        h += "<tr><td>" + nomeMes(ym) + "</td><td class='num'>" + dinheiro(s) + "</td></tr>";
+        h += "<tr><td>" + nomeMes(ym) + "</td><td class='num'>" + dinheiro(soma(lista.filter(function (d) { return d.data.slice(0, 7) === ym; }))) + "</td></tr>";
       }
       h += "</tbody></table></div>";
     }
-
     h += "<h3>Lista detalhada</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Situação</th><th class='num'>Valor</th></tr></thead><tbody>";
     ordenar(lista).forEach(function (d) {
       h += "<tr><td>" + dataBR(d.data) + "</td><td>" + esc(d.desc) + (d.forn ? "<br><small>" + esc(d.forn) + "</small>" : "") +
@@ -739,7 +801,42 @@
   $("#rel-mes").value = mesAtual();
   ["#rel-tipo", "#rel-mes", "#rel-ano"].forEach(function (s) { $(s).addEventListener("change", desenharRelatorio); });
 
-  // ---------- Cópia de segurança e Excel ----------
+  // ---------- Equipe ----------
+  async function carregarEquipe() {
+    var box = $("#lista-equipe"); box.innerHTML = '<div class="carregando">Carregando…</div>';
+    var r = await sb.from("membros").select("*").order("aprovado").order("criado_em");
+    if (r.error) { box.innerHTML = '<div class="cartao">' + esc(traduzErro(r.error)) + "</div>"; return; }
+    box.innerHTML = "";
+    r.data.forEach(function (m) {
+      var souEu = m.user_id === eu.user_id;
+      var c = el("div", { class: "cartao membro" });
+      c.innerHTML = '<div><div class="nm">' + esc(m.nome || "(sem nome)") + (souEu ? " (você)" : "") + '</div><div class="em">' + esc(m.email) + "</div>" +
+        (m.aprovado ? '<span class="etq pago">' + (m.papel === "admin" ? "Responsável (administrador)" : "Acesso liberado") + "</span>"
+                    : '<span class="etq apagar">Aguardando liberação</span>') + "</div>" +
+        '<div class="linha-btns">' +
+        (!m.aprovado ? '<button class="btn verde peq" data-a="liberar">✅ Liberar acesso</button>' : "") +
+        (m.aprovado && m.papel !== "admin" ? '<button class="btn peq" data-a="admin">Tornar administrador</button>' : "") +
+        (m.aprovado && m.papel === "admin" && !souEu ? '<button class="btn peq" data-a="usuario">Tirar administrador</button>' : "") +
+        (!souEu ? '<button class="btn perigo peq" data-a="remover">' + (m.aprovado ? "Bloquear acesso" : "Recusar") + "</button>" : "") +
+        "</div>";
+      c.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-a]"); if (!b) return;
+        var a = b.getAttribute("data-a"), mud;
+        if (a === "liberar") mud = { aprovado: true };
+        if (a === "admin") { if (!confirm("Tornar " + (m.nome || m.email) + " administrador?\nEle poderá liberar e bloquear pessoas.")) return; mud = { papel: "admin" }; }
+        if (a === "usuario") mud = { papel: "usuario" };
+        if (a === "remover") { if (!confirm("Bloquear o acesso de " + (m.nome || m.email) + "?\nAs despesas que ele lançou continuam no sistema.")) return; mud = { aprovado: false, papel: "usuario" }; }
+        ocupado(b, async function () {
+          var x = await sb.from("membros").update(mud).eq("user_id", m.user_id);
+          if (x.error) { aviso(traduzErro(x.error), true); return; }
+          aviso("Pronto. ✅"); carregarEquipe();
+        });
+      });
+      box.appendChild(c);
+    });
+  }
+
+  // ---------- Planilha, cópia e importação ----------
   function baixar(nome, conteudo, tipo) {
     var blob = new Blob([conteudo], { type: tipo });
     var a = el("a", { href: URL.createObjectURL(blob), download: nome });
@@ -747,26 +844,9 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   $("#btn-backup").onclick = function () {
-    var pacote = { sistema: "despesas-cartorio-trindade", versao: 1, geradoEm: new Date().toISOString(), despesas: despesas };
+    var pacote = { sistema: "despesas-cartorio-trindade", versao: 2, geradoEm: new Date().toISOString(), despesas: despesas };
     baixar("copia-despesas-cartorio-" + hojeISO() + ".json", JSON.stringify(pacote, null, 1), "application/json");
-    gravarBackupData(new Date().toISOString());
-    aviso("Cópia salva na pasta Downloads. Guarde-a num pen drive ou e-mail.");
-    desenharInicio();
-  };
-  $("#btn-restaurar").onclick = function () { $("#arq-restaurar").value = ""; $("#arq-restaurar").click(); };
-  $("#arq-restaurar").onchange = function () {
-    var f = this.files[0]; if (!f) return;
-    var r = new FileReader();
-    r.onload = function () {
-      try {
-        var p = JSON.parse(r.result);
-        var lista = Array.isArray(p) ? p : p.despesas;
-        if (!Array.isArray(lista) || lista.some(function (d) { return !d || !d.id || !d.data || typeof d.valor !== "number"; })) throw new Error();
-        if (!confirm("Recuperar a cópia com " + lista.length + " despesa(s)?\n\nAs despesas que estão hoje neste computador serão SUBSTITUÍDAS pelas da cópia.")) return;
-        despesas = lista; gravar(); aviso("Cópia recuperada com sucesso."); desenharInicio();
-      } catch (e) { alert("Este arquivo não é uma cópia de segurança válido deste sistema."); }
-    };
-    r.readAsText(f);
+    aviso("Cópia salva na pasta Downloads.");
   };
   $("#btn-excel").onclick = function () {
     var cab = ["Data", "Situação", "Tipo de despesa", "Descrição", "Fornecedor", "Forma de pagamento", "Valor", "Fixa mensal", "Observação"];
@@ -780,6 +860,58 @@
     baixar("despesas-cartorio-" + hojeISO() + ".csv", "﻿" + csv, "text/csv;charset=utf-8");
     aviso("Planilha salva na pasta Downloads. Abra com o Excel.");
   };
+  $("#btn-importar").onclick = function () { $("#arq-importar").value = ""; $("#arq-importar").click(); };
+  $("#arq-importar").onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var p = JSON.parse(r.result), lista = Array.isArray(p) ? p : p.despesas;
+        if (!Array.isArray(lista)) throw new Error();
+        importarLista(lista, $("#btn-importar"));
+      } catch (e) { alert("Este arquivo não é uma cópia válida deste sistema."); }
+    };
+    r.readAsText(f);
+  };
+  // Envia despesas de uma cópia (ou da versão antiga) sem duplicar as que já estão no sistema
+  function importarLista(lista, botao, aoTerminar) {
+    var validas = lista.filter(function (d) { return d && d.data && /^\d{4}-\d{2}-\d{2}$/.test(d.data) && typeof d.valor === "number" && d.valor > 0; });
+    if (!validas.length) { alert("Não há despesas válidas para enviar."); return; }
+    if (!confirm("Enviar " + validas.length + " despesa(s) para o sistema?\nAs que já estiverem lá não serão repetidas.")) return;
+    ocupado(botao, async function () {
+      await carregarDespesas();
+      var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      var existentes = {}; despesas.forEach(function (d) { existentes[d.id] = 1; });
+      var mapaSerie = {}, mapaId = {};
+      validas.forEach(function (d) { mapaId[d.id] = uuid.test(d.id) ? d.id : null; });
+      // Ids da versão antiga não são UUID: converte de forma estável (para não duplicar se enviar de novo)
+      var linhas = [];
+      for (var i = 0; i < validas.length; i++) {
+        var d = validas[i];
+        var id = mapaId[d.id] || await uuidDe(d.id);
+        if (existentes[id]) continue;
+        var serie = null;
+        if (d.fixa && d.serie) serie = uuid.test(d.serie) ? d.serie : (mapaSerie[d.serie] || (mapaSerie[d.serie] = await uuidDe(d.serie)));
+        linhas.push(paraBanco({ id: id, serie: serie, cat: cat(d.cat).id, valor: Math.round(d.valor), desc: d.desc, status: d.status === "apagar" ? "apagar" : "pago",
+          data: d.data, forma: d.forma, forn: d.forn, obs: d.obs, fixa: !!d.fixa && !!serie }));
+      }
+      if (linhas.length) {
+        for (var j = 0; j < linhas.length; j += 500) {
+          var x = await sb.from("despesas").insert(linhas.slice(j, j + 500));
+          if (x.error) { aviso(traduzErro(x.error), true); return; }
+        }
+      }
+      if (aoTerminar) aoTerminar();
+      aviso(linhas.length ? linhas.length + " despesa(s) enviada(s) para o sistema. ✅" : "Todas essas despesas já estavam no sistema.", true);
+      await atualizarTudo();
+    });
+  }
+  async function uuidDe(texto) {
+    var h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cartorio-trindade:" + texto))).slice(0, 16);
+    h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+    var s = Array.from(h, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" + s.slice(16, 20) + "-" + s.slice(20);
+  }
 
   // ---------- Instalar como aplicativo ----------
   var pedidoInstalar = null;
@@ -791,9 +923,7 @@
     $("#btn-instalar").hidden = !comBotao;
     $("#cx-instalar").hidden = false;
   }
-  window.addEventListener("beforeinstallprompt", function (e) {
-    e.preventDefault(); pedidoInstalar = e; mostrarInstalar(null, true);
-  });
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); pedidoInstalar = e; mostrarInstalar(null, true); });
   $("#btn-instalar").onclick = function () {
     if (!pedidoInstalar) return;
     pedidoInstalar.prompt();
@@ -807,19 +937,16 @@
     $("#cx-instalar").hidden = true;
   };
   window.addEventListener("appinstalled", function () { $("#cx-instalar").hidden = true; });
-  // iPhone/iPad não tem botão automático: mostra o passo a passo
   if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !jaInstalado) {
     mostrarInstalar("Para instalar no iPhone: toque em <strong>Compartilhar</strong> (quadrado com seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>.", false);
   }
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  }
-  // Pede ao navegador para não apagar os dados sozinho
-  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(function () {});
 
-  // ---------- Início ----------
-  if (!armazenamentoOk) gravar();
-  desenharInicio();
+  // ---------- Começo ----------
+  (async function () {
+    var s = await sb.auth.getSession();
+    await iniciarSessao(s.data.session);
+  })();
 })();
 </script>
 </body>
