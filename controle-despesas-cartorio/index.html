@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Despesas do Cartório</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b4f8a">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Despesas Cartório">
 <meta name="description" content="Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
 <style>
   :root {
@@ -191,6 +198,11 @@
     <div id="aviso-armazenamento"></div>
     <div id="aviso-vencidas"></div>
     <div id="aviso-fixas"></div>
+    <div class="aviso" id="cx-instalar" style="border-color:var(--azul);background:var(--azul-claro);color:var(--azul)" hidden>
+      📲 <span id="txt-instalar">Instale o app para abrir com um toque, como qualquer outro aplicativo.</span><br>
+      <button class="btn principal" id="btn-instalar">Instalar o app</button>
+      <button class="btn peq" id="btn-instalar-depois" style="margin-left:6px">Agora não</button>
+    </div>
     <div class="resumo">
       <div class="cx total"><div class="rot">Total do mês</div><div class="val" id="r-total">R$ 0,00</div></div>
       <div class="cx pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
@@ -768,6 +780,42 @@
     baixar("despesas-cartorio-" + hojeISO() + ".csv", "﻿" + csv, "text/csv;charset=utf-8");
     aviso("Planilha salva na pasta Downloads. Abra com o Excel.");
   };
+
+  // ---------- Instalar como aplicativo ----------
+  var pedidoInstalar = null;
+  var jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  function adiouInstalar() { try { return localStorage.getItem("cartorio-instalar-depois") === "1"; } catch (e) { return false; } }
+  function mostrarInstalar(texto, comBotao) {
+    if (jaInstalado || adiouInstalar()) return;
+    if (texto) $("#txt-instalar").innerHTML = texto;
+    $("#btn-instalar").hidden = !comBotao;
+    $("#cx-instalar").hidden = false;
+  }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); pedidoInstalar = e; mostrarInstalar(null, true);
+  });
+  $("#btn-instalar").onclick = function () {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    pedidoInstalar.userChoice.then(function (r) {
+      if (r.outcome === "accepted") { $("#cx-instalar").hidden = true; aviso("App instalado! Procure o ícone “Despesas Cartório”."); }
+      pedidoInstalar = null;
+    });
+  };
+  $("#btn-instalar-depois").onclick = function () {
+    try { localStorage.setItem("cartorio-instalar-depois", "1"); } catch (e) {}
+    $("#cx-instalar").hidden = true;
+  };
+  window.addEventListener("appinstalled", function () { $("#cx-instalar").hidden = true; });
+  // iPhone/iPad não tem botão automático: mostra o passo a passo
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !jaInstalado) {
+    mostrarInstalar("Para instalar no iPhone: toque em <strong>Compartilhar</strong> (quadrado com seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>.", false);
+  }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  // Pede ao navegador para não apagar os dados sozinho
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
   // ---------- Início ----------
   if (!armazenamentoOk) gravar();

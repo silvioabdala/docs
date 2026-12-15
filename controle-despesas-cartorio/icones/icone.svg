@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b4f8a"/>
+  <rect x="136" y="96" width="240" height="320" rx="28" fill="#ffffff"/>
+  <rect x="172" y="146" width="168" height="18" rx="9" fill="#c9d6e3"/>
+  <rect x="172" y="186" width="120" height="18" rx="9" fill="#c9d6e3"/>
+  <text x="256" y="350" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="120" fill="#0b4f8a">R$</text>
+</svg>
