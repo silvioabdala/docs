@@ -1,0 +1,1339 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal de Despesas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3a66">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Despesas Cartório">
+<meta name="description" content="Portal de controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --texto: #18202a;
+    --suave: #4a5563;
+    --borda: #cfd7e0;
+    --lateral: #0b3a66;
+    --lateral-2: #0e4a80;
+    --azul: #0b4f8a;
+    --azul-claro: #e6f0fa;
+    --verde: #1b7a3a;
+    --verde-claro: #e5f5ea;
+    --laranja: #a35200;
+    --laranja-claro: #fff1e0;
+    --vermelho: #b42318;
+    --vermelho-claro: #fdecea;
+    --raio: 14px;
+    --sombra: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.45; }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { font-size: 1.25rem; margin: 4px 0 14px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 10px; }
+
+  /* ===== Estrutura do portal ===== */
+  .portal { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  .lateral {
+    background: var(--lateral); color: #fff; display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30;
+  }
+  .marca { display: flex; gap: 12px; align-items: center; padding: 20px 18px 18px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .marca img { width: 46px; height: 46px; border-radius: 10px; flex: none; }
+  .marca .t1 { font-weight: 800; font-size: 1.02rem; }
+  .marca .t2 { font-size: .74rem; opacity: .85; line-height: 1.3; }
+  .navl { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .navl .grupo { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; opacity: .65; padding: 14px 12px 4px; }
+  .navl button {
+    font: inherit; font-size: .95rem; font-weight: 600; color: #fff; background: transparent; border: none;
+    text-align: left; padding: 12px 14px; border-radius: 10px; cursor: pointer; display: flex; gap: 12px; align-items: center;
+  }
+  .navl button .ic { font-size: 1.25rem; width: 26px; text-align: center; }
+  .navl button:hover { background: rgba(255,255,255,.1); }
+  .navl button.ativo { background: #fff; color: var(--lateral); }
+  .navl .qtd { margin-left: auto; background: var(--vermelho); color: #fff; font-size: .72rem; border-radius: 99px; padding: 1px 8px; }
+  .navl button.ativo .qtd { background: var(--vermelho); }
+  .quem-box { border-top: 1px solid rgba(255,255,255,.15); padding: 14px 18px 18px; }
+  .quem-box .nm { font-weight: 700; font-size: .92rem; word-break: break-word; }
+  .quem-box .pp { font-size: .78rem; opacity: .8; }
+  .btn-sair {
+    font: inherit; font-size: .85rem; font-weight: 700; background: transparent; color: #fff; margin-top: 10px; width: 100%;
+    border: 2px solid rgba(255,255,255,.6); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+  }
+  .conteudo { min-width: 0; display: flex; flex-direction: column; }
+  .barra {
+    background: #fff; border-bottom: 1px solid var(--borda); padding: 14px 28px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .barra h1 { font-size: 1.3rem; margin: 0; flex: 1; }
+  .barra .hoje { color: var(--suave); font-size: .85rem; }
+  .btn-menu, .btn-voltar {
+    font: inherit; font-weight: 700; border: 2px solid var(--azul); color: var(--azul); background: #fff;
+    border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: .9rem;
+  }
+  .btn-menu { display: none; }
+  main { padding: 24px 28px 60px; max-width: 1180px; width: 100%; }
+  section.tela { display: none; }
+  section.tela.ativa { display: block; }
+  .veu { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 25; display: none; }
+
+  /* ===== Componentes ===== */
+  .cartao { background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio); padding: 18px; margin-bottom: 16px; box-shadow: var(--sombra); }
+  .saudacao { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+  .saudacao-sub { color: var(--suave); margin: 0 0 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 8px; }
+  .kpi { background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--azul); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+  .kpi .rot { font-size: .82rem; font-weight: 700; color: var(--suave); }
+  .kpi .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; word-break: break-word; }
+  .kpi.total { border-left-color: var(--azul); } .kpi.total .val { color: var(--azul); }
+  .kpi.pago { border-left-color: var(--verde); } .kpi.pago .val { color: var(--verde); }
+  .kpi.apagar { border-left-color: var(--laranja); } .kpi.apagar .val { color: var(--laranja); }
+  .kpi.vencidas { border-left-color: var(--vermelho); } .kpi.vencidas .val { color: var(--vermelho); }
+  .sincronia { font-size: .78rem; color: var(--suave); text-align: right; margin: 0 0 16px; }
+  .atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .atalho {
+    font: inherit; text-align: left; background: #fff; border: 2px solid var(--borda); border-radius: var(--raio);
+    padding: 18px 16px; cursor: pointer; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; color: var(--texto);
+  }
+  .atalho:hover { border-color: var(--azul); background: var(--azul-claro); }
+  .atalho .ic { font-size: 2rem; line-height: 1; }
+  .atalho .t { font-weight: 800; font-size: 1rem; color: var(--azul); }
+  .atalho .d { font-size: .82rem; color: var(--suave); }
+  .atalho.destaque { background: var(--azul); border-color: var(--azul); }
+  .atalho.destaque .t, .atalho.destaque .d { color: #fff; }
+  .duas { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+  .grafico { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 10px; }
+  .grafico .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; min-width: 0; }
+  .grafico .b { width: 100%; max-width: 56px; background: var(--azul); border-radius: 6px 6px 0 0; min-height: 3px; }
+  .grafico .col.atual .b { background: #2f7fd0; }
+  .grafico .v { font-size: .7rem; color: var(--suave); white-space: nowrap; }
+  .grafico .m { font-size: .78rem; font-weight: 700; }
+
+  .btn { font: inherit; font-weight: 700; border-radius: 12px; border: 2px solid var(--azul); background: #fff; color: var(--azul); padding: 13px 18px; cursor: pointer; font-size: 1rem; }
+  .btn.principal { background: var(--azul); color: #fff; }
+  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btn.perigo { border-color: var(--vermelho); color: var(--vermelho); }
+  .btn.grande { width: 100%; font-size: 1.15rem; padding: 18px; }
+  .btn.peq { padding: 8px 12px; font-size: .85rem; border-radius: 10px; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .navl button:focus-visible, .atalho:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+  button[disabled] { opacity: .6; cursor: wait; }
+  .linha-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .aviso { border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; font-weight: 600; border: 2px solid var(--laranja); background: var(--laranja-claro); color: #6b3600; }
+  .aviso.vermelho { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho); }
+  .aviso.azul { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+  .aviso .btn { margin-top: 10px; }
+
+  label.campo { display: block; font-weight: 700; margin: 16px 0 6px; }
+  label.campo small { font-weight: 400; color: var(--suave); }
+  input[type=text], input[type=date], input[type=search], input[type=email], input[type=password], input[type=month], select, textarea {
+    font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--borda); border-radius: 12px; background: #fff; color: var(--texto);
+  }
+  input.valor { font-size: 1.6rem; font-weight: 800; }
+  textarea { min-height: 70px; resize: vertical; }
+  .grade-cat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grade-cat button, .opcoes button {
+    font: inherit; font-size: .85rem; font-weight: 600; background: #fff; color: var(--texto); border: 2px solid var(--borda);
+    border-radius: 12px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  }
+  .grade-cat button .ic { font-size: 1.6rem; }
+  .grade-cat button.sel, .opcoes button.sel { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); box-shadow: inset 0 0 0 2px var(--azul); }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcoes button { flex-direction: row; padding: 12px 14px; font-size: .95rem; }
+  .opcoes.status button.sel[data-v=pago] { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
+  .opcoes.status button.sel[data-v=apagar] { border-color: var(--laranja); background: var(--laranja-claro); color: var(--laranja); box-shadow: inset 0 0 0 2px var(--laranja); }
+  .check { display: flex; gap: 12px; align-items: center; margin-top: 18px; font-weight: 600; cursor: pointer; }
+  .check input { width: 28px; height: 28px; }
+  .erro { color: var(--vermelho); font-weight: 700; margin-top: 6px; display: none; }
+  .erro.vis { display: block; }
+  .form-largo { max-width: 860px; }
+
+  .filtros { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; margin-bottom: 12px; }
+  .item { background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--verde); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--sombra); }
+  .item.apagar { border-left-color: var(--laranja); }
+  .item.vencida { border-left-color: var(--vermelho); }
+  .item .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .item .desc { font-weight: 700; }
+  .item .v { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+  .item .meta { color: var(--suave); font-size: .85rem; margin-top: 2px; }
+  .etq { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 6px; margin-right: 4px; }
+  .etq.pago { background: var(--verde-claro); color: var(--verde); }
+  .etq.apagar { background: var(--laranja-claro); color: var(--laranja); }
+  .etq.vencida { background: var(--vermelho-claro); color: var(--vermelho); }
+  .etq.fixa { background: var(--azul-claro); color: var(--azul); }
+  .item .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .vazio { text-align: center; color: var(--suave); padding: 26px 10px; }
+  .grupo-tit { font-weight: 800; margin: 18px 0 8px; display: flex; justify-content: space-between; gap: 10px; }
+  .grupo-tit.verm { color: var(--vermelho); } .grupo-tit.lar { color: var(--laranja); } .grupo-tit.azl { color: var(--azul); }
+
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .resumo .cx { border-radius: var(--raio); padding: 12px 14px; border: 2px solid; }
+  .resumo .cx .rot { font-size: .82rem; font-weight: 700; }
+  .resumo .cx .val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+  .cx.total { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
+  .cx.pago { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+  .cx.apagar { background: var(--laranja-claro); border-color: var(--laranja); color: var(--laranja); }
+  .barra-linha { margin-bottom: 12px; }
+  .barra-linha .rot { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: .95rem; }
+  .barra-h { height: 16px; background: #e8ecf0; border-radius: 8px; overflow: hidden; margin-top: 4px; }
+  .barra-h > span { display: block; height: 100%; background: var(--azul); border-radius: 8px; }
+  table.tab { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.tab th, table.tab td { border-bottom: 1px solid var(--borda); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.tab td.num, table.tab th.num { text-align: right; white-space: nowrap; }
+  .tab-wrap { overflow-x: auto; }
+  .so-impressao { display: none; }
+  .membro { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .membro .nm { font-weight: 700; }
+  .membro .em { color: var(--suave); font-size: .85rem; word-break: break-all; }
+  .ajuda li { margin-bottom: 10px; }
+  .carregando { text-align: center; padding: 50px 10px; color: var(--suave); font-weight: 600; }
+
+  /* ===== Telas de entrada ===== */
+  .fora { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+  .fora .lado-marca {
+    background: var(--lateral); color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  }
+  .fora .lado-marca img { width: 84px; height: 84px; border-radius: 18px; }
+  .fora .lado-marca h1 { font-size: 2rem; margin: 0; }
+  .fora .lado-marca p { margin: 0; opacity: .9; max-width: 420px; }
+  .fora .lado-marca ul { margin: 8px 0 0; padding-left: 20px; opacity: .92; }
+  .fora .lado-form { display: flex; align-items: center; justify-content: center; padding: 32px 18px; }
+  .entrada { width: 100%; max-width: 440px; }
+  .entrada h2 { text-align: center; font-size: 1.45rem; }
+  .entrada .btn { width: 100%; margin-top: 18px; }
+  .link { font: inherit; background: none; border: none; color: var(--azul); text-decoration: underline; cursor: pointer; padding: 10px 0; display: block; margin: 8px auto 0; font-weight: 600; }
+  .msg { border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-weight: 600; display: none; }
+  .msg.vis { display: block; }
+  .msg.erro-msg { background: var(--vermelho-claro); color: var(--vermelho); border: 2px solid var(--vermelho); }
+  .msg.ok-msg { background: var(--verde-claro); color: var(--verde); border: 2px solid var(--verde); }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(160%); background: var(--texto); color: #fff; padding: 14px 20px; border-radius: 12px; font-weight: 700; transition: transform .25s, visibility .25s; visibility: hidden; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+  .toast.vis { transform: translateX(-50%) translateY(0); visibility: visible; }
+
+  /* ===== Telas menores ===== */
+  @media (max-width: 1100px) {
+    .atalhos { grid-template-columns: repeat(3, 1fr); }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .duas { grid-template-columns: 1fr; }
+    .grade-cat { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 900px) {
+    html { font-size: 17px; }
+    .portal { grid-template-columns: 1fr; }
+    .lateral { position: fixed; left: 0; top: 0; width: 280px; transform: translateX(-100%); transition: transform .2s; }
+    .portal.menu-aberto .lateral { transform: translateX(0); }
+    .portal.menu-aberto .veu { display: block; }
+    .btn-menu { display: inline-block; }
+    .barra { padding: 10px 16px; }
+    .barra .hoje { display: none; }
+    main { padding: 16px 16px 60px; }
+    .fora { grid-template-columns: 1fr; }
+    .fora .lado-marca { padding: 22px 18px; flex-direction: row; align-items: center; }
+    .fora .lado-marca img { width: 54px; height: 54px; }
+    .fora .lado-marca h1 { font-size: 1.2rem; }
+    .fora .lado-marca .extra { display: none; }
+    .fora .lado-form { align-items: flex-start; }
+    .filtros { grid-template-columns: 1fr 1fr; }
+    .filtros .busca { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .atalhos { grid-template-columns: repeat(2, 1fr); }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi .val { font-size: 1.1rem; }
+    .resumo { grid-template-columns: 1fr; }
+    .grade-cat { grid-template-columns: repeat(2, 1fr); }
+    .filtros { grid-template-columns: 1fr; }
+    .barra h1 { font-size: 1.1rem; }
+  }
+  @media print {
+    html { font-size: 12px; }
+    .lateral, .barra, .nao-imprimir, .toast, .veu { display: none !important; }
+    .portal { display: block; }
+    body { background: #fff; }
+    main { max-width: none; padding: 0; }
+    section.tela { display: none !important; }
+    section.tela.ativa { display: block !important; }
+    .cartao { border: none; padding: 0; box-shadow: none; }
+    .so-impressao { display: block; }
+    .barra-h > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= ENTRADA (fora do portal) ================= -->
+<div class="fora" id="fora">
+  <div class="lado-marca">
+    <img src="icones/icone-192.png" alt="">
+    <div>
+      <h1>Portal de Despesas</h1>
+      <p>Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO</p>
+      <ul class="extra">
+        <li>Lançamento simples das despesas</li>
+        <li>Contas a pagar e vencimentos</li>
+        <li>Relatórios para imprimir</li>
+        <li>Toda a equipe vendo os mesmos dados</li>
+      </ul>
+    </div>
+  </div>
+  <div class="lado-form">
+
+    <section class="tela ativa entrada" id="tela-carregando">
+      <div class="carregando" id="txt-carregando">Abrindo…</div>
+    </section>
+
+    <section class="tela entrada" id="tela-entrar">
+      <div class="cartao">
+        <h2 id="titulo-entrar">Entrar</h2>
+        <form id="form-entrar" novalidate>
+          <label class="campo" for="e-email">Seu e-mail</label>
+          <input type="email" id="e-email" autocomplete="username" inputmode="email">
+          <label class="campo" for="e-senha">Sua senha</label>
+          <input type="password" id="e-senha" autocomplete="current-password">
+          <button type="submit" class="btn principal grande">Entrar</button>
+          <button type="button" class="link" id="ir-cadastro">Primeiro acesso? Criar minha conta</button>
+          <button type="button" class="link" id="ir-esqueci">Esqueci minha senha</button>
+        </form>
+        <form id="form-cadastro" novalidate hidden>
+          <label class="campo" for="c-nome">Seu nome</label>
+          <input type="text" id="c-nome" autocomplete="name">
+          <label class="campo" for="c-email">Seu e-mail</label>
+          <input type="email" id="c-email" autocomplete="username" inputmode="email">
+          <label class="campo" for="c-senha">Crie uma senha <small>(pelo menos 6 letras ou números)</small></label>
+          <input type="password" id="c-senha" autocomplete="new-password">
+          <button type="submit" class="btn principal grande">Criar minha conta</button>
+          <button type="button" class="link" data-voltar>Já tenho conta — Entrar</button>
+        </form>
+        <form id="form-esqueci" novalidate hidden>
+          <p>Digite seu e-mail. Vamos enviar um link para você criar uma senha nova.</p>
+          <label class="campo" for="r-email">Seu e-mail</label>
+          <input type="email" id="r-email" autocomplete="username" inputmode="email">
+          <button type="submit" class="btn principal grande">Enviar link</button>
+          <button type="button" class="link" data-voltar>Voltar</button>
+        </form>
+        <form id="form-nova-senha" novalidate hidden>
+          <p>Digite sua senha nova.</p>
+          <label class="campo" for="n-senha">Senha nova <small>(pelo menos 6 letras ou números)</small></label>
+          <input type="password" id="n-senha" autocomplete="new-password">
+          <button type="submit" class="btn principal grande">Salvar senha nova</button>
+        </form>
+        <div class="msg" id="msg-entrar" role="alert"></div>
+      </div>
+    </section>
+
+    <section class="tela entrada" id="tela-aguardando">
+      <div class="cartao">
+        <h2>⏳ Aguardando liberação</h2>
+        <p>Sua conta foi criada. Agora o responsável pelo cartório precisa <strong>liberar seu acesso</strong>.</p>
+        <p>Avise a ele. Depois que ele liberar, toque no botão abaixo.</p>
+        <button class="btn principal grande" id="btn-verificar">Já fui liberado — entrar</button>
+        <button class="link" id="btn-sair2">Sair</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= PORTAL ================= -->
+<div class="portal" id="portal" hidden>
+  <aside class="lateral" id="lateral" aria-label="Menu do portal">
+    <div class="marca">
+      <img src="icones/icone-192.png" alt="">
+      <div>
+        <div class="t1">Portal de Despesas</div>
+        <div class="t2">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</div>
+      </div>
+    </div>
+    <nav class="navl">
+      <button data-ir="painel"><span class="ic">🏠</span>Painel</button>
+      <div class="grupo">Despesas</div>
+      <button data-ir="nova"><span class="ic">➕</span>Nova despesa</button>
+      <button data-ir="apagar"><span class="ic">⏳</span>Contas a pagar <span class="qtd" id="qtd-vencidas" hidden></span></button>
+      <button data-ir="lista"><span class="ic">📋</span>Todas as despesas</button>
+      <div class="grupo">Consultas</div>
+      <button data-ir="relatorio"><span class="ic">📊</span>Relatórios</button>
+      <button data-ir="exportar"><span class="ic">📄</span>Planilha e cópia</button>
+      <div class="grupo">Portal</div>
+      <button data-ir="equipe" id="menu-equipe" hidden><span class="ic">👥</span>Equipe</button>
+      <button data-ir="ajuda"><span class="ic">❓</span>Ajuda</button>
+    </nav>
+    <div class="quem-box">
+      <div class="nm" id="quem"></div>
+      <div class="pp" id="quem-papel"></div>
+      <button class="btn-sair" id="btn-sair">Sair do portal</button>
+    </div>
+  </aside>
+
+  <div class="conteudo">
+    <header class="barra">
+      <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰ Menu</button>
+      <h1 id="titulo-pagina">Painel</h1>
+      <span class="hoje" id="hoje"></span>
+      <button class="btn-voltar" data-ir="painel" id="btn-voltar">← Painel</button>
+    </header>
+
+    <main>
+
+      <!-- ===== PAINEL ===== -->
+      <section class="tela" id="tela-painel">
+        <p class="saudacao" id="saudacao"></p>
+        <p class="saudacao-sub" id="titulo-mes"></p>
+        <div id="aviso-local"></div>
+        <div id="aviso-vencidas"></div>
+        <div id="aviso-fixas"></div>
+        <div class="aviso azul" id="cx-instalar" hidden>
+          📲 <span id="txt-instalar">Instale o portal neste aparelho para abrir com um toque, como um aplicativo.</span><br>
+          <button class="btn principal" id="btn-instalar">Instalar</button>
+          <button class="btn peq" id="btn-instalar-depois" style="margin-left:6px">Agora não</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi total"><div class="rot">Total do mês</div><div class="val" id="r-total">R$ 0,00</div></div>
+          <div class="kpi pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
+          <div class="kpi apagar"><div class="rot">Falta pagar no mês</div><div class="val" id="r-apagar">R$ 0,00</div></div>
+          <div class="kpi vencidas"><div class="rot">Vencidas (todas)</div><div class="val" id="r-vencidas">R$ 0,00</div></div>
+        </div>
+        <p class="sincronia" id="sincronia"></p>
+
+        <div class="atalhos">
+          <button class="atalho destaque" data-ir="nova"><span class="ic">➕</span><span class="t">Lançar despesa</span><span class="d">Registrar um pagamento ou uma conta</span></button>
+          <button class="atalho" data-ir="apagar"><span class="ic">⏳</span><span class="t">Contas a pagar</span><span class="d">Vencidas e próximos vencimentos</span></button>
+          <button class="atalho" data-ir="lista"><span class="ic">📋</span><span class="t">Todas as despesas</span><span class="d">Procurar, alterar ou excluir</span></button>
+          <button class="atalho" data-ir="relatorio"><span class="ic">📊</span><span class="t">Relatórios</span><span class="d">Mês ou ano, para imprimir</span></button>
+          <button class="atalho" data-ir="exportar"><span class="ic">📄</span><span class="t">Planilha e cópia</span><span class="d">Excel para o contador</span></button>
+          <button class="atalho" data-ir="equipe" id="atalho-equipe" hidden><span class="ic">👥</span><span class="t">Equipe</span><span class="d">Liberar e bloquear acessos</span></button>
+          <button class="atalho" data-ir="ajuda"><span class="ic">❓</span><span class="t">Ajuda</span><span class="d">Passo a passo de uso</span></button>
+        </div>
+
+        <div class="duas">
+          <div class="cartao">
+            <h3 style="margin-top:0">Despesas dos últimos 6 meses</h3>
+            <div class="grafico" id="grafico"></div>
+          </div>
+          <div>
+            <h3 style="margin-top:0">Próximas contas a pagar</h3>
+            <div id="proximas"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== NOVA / ALTERAR ===== -->
+      <section class="tela" id="tela-nova">
+        <form id="form" class="cartao form-largo" novalidate>
+          <h2 id="titulo-form">Nova despesa</h2>
+          <input type="hidden" id="f-id">
+          <label class="campo">1. Que tipo de despesa é?</label>
+          <div class="grade-cat" id="f-cat" role="radiogroup"></div>
+          <div class="erro" id="e-cat">Escolha o tipo de despesa.</div>
+          <label class="campo" for="f-valor">2. Qual o valor? <small>(ex.: 1.250,00)</small></label>
+          <input type="text" id="f-valor" class="valor" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
+          <div class="erro" id="e-valor">Digite um valor maior que zero.</div>
+          <label class="campo" for="f-desc">3. Descrição <small>(o que foi pago)</small></label>
+          <input type="text" id="f-desc" placeholder="Ex.: Conta de energia de novembro" list="sugestoes-desc">
+          <datalist id="sugestoes-desc"></datalist>
+          <label class="campo">4. Já foi paga?</label>
+          <div class="opcoes status" id="f-status">
+            <button type="button" data-v="pago">✅ Sim, já paguei</button>
+            <button type="button" data-v="apagar">⏳ Não, a pagar</button>
+          </div>
+          <label class="campo" for="f-data" id="rot-data">5. Data do pagamento</label>
+          <input type="date" id="f-data">
+          <div class="erro" id="e-data">Informe a data.</div>
+          <label class="campo">6. Forma de pagamento</label>
+          <div class="opcoes" id="f-forma"></div>
+          <label class="campo" for="f-forn">7. Fornecedor / quem recebeu <small>(opcional)</small></label>
+          <input type="text" id="f-forn" placeholder="Ex.: Equatorial Goiás" list="sugestoes-forn">
+          <datalist id="sugestoes-forn"></datalist>
+          <label class="campo" for="f-obs">Observação <small>(opcional — nº da nota, boleto etc.)</small></label>
+          <textarea id="f-obs"></textarea>
+          <label class="check"><input type="checkbox" id="f-fixa"> Repete todo mês (despesa fixa)</label>
+          <div class="linha-btns" style="margin-top:22px">
+            <button type="submit" class="btn principal grande" id="btn-salvar">💾 Salvar despesa</button>
+            <button type="button" class="btn" id="btn-cancelar" style="width:100%">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===== CONTAS A PAGAR ===== -->
+      <section class="tela" id="tela-apagar">
+        <div id="apagar-conteudo"></div>
+      </section>
+
+      <!-- ===== TODAS AS DESPESAS ===== -->
+      <section class="tela" id="tela-lista">
+        <div class="filtros nao-imprimir">
+          <div>
+            <label class="campo" for="l-mes" style="margin-top:0">Mês</label>
+            <input type="month" id="l-mes">
+          </div>
+          <div>
+            <label class="campo" for="l-status" style="margin-top:0">Mostrar</label>
+            <select id="l-status">
+              <option value="todas">Todas</option>
+              <option value="apagar">Só as a pagar</option>
+              <option value="pago">Só as pagas</option>
+            </select>
+          </div>
+          <div class="busca">
+            <label class="campo" for="l-busca" style="margin-top:0">Procurar</label>
+            <input type="search" id="l-busca" placeholder="Digite parte da descrição ou do fornecedor">
+          </div>
+        </div>
+        <p id="l-total" style="font-weight:700"></p>
+        <div id="l-itens"></div>
+      </section>
+
+      <!-- ===== RELATÓRIOS ===== -->
+      <section class="tela" id="tela-relatorio">
+        <div class="filtros nao-imprimir">
+          <div>
+            <label class="campo" for="rel-tipo" style="margin-top:0">Período</label>
+            <select id="rel-tipo">
+              <option value="mes">Um mês</option>
+              <option value="ano">Ano inteiro</option>
+            </select>
+          </div>
+          <div>
+            <label class="campo" for="rel-mes" style="margin-top:0" id="rot-rel-per">Mês</label>
+            <input type="month" id="rel-mes">
+            <select id="rel-ano" hidden></select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn principal" onclick="window.print()" style="width:100%">🖨️ Imprimir relatório</button>
+          </div>
+        </div>
+        <div class="cartao" id="rel-conteudo"></div>
+      </section>
+
+      <!-- ===== PLANILHA E CÓPIA ===== -->
+      <section class="tela" id="tela-exportar">
+        <div class="cartao">
+          <h2>📄 Planilha para o Excel</h2>
+          <p>Baixa todas as despesas numa planilha que abre no Excel. Boa para mandar ao contador.</p>
+          <button class="btn principal" id="btn-excel">Baixar planilha</button>
+        </div>
+        <div class="cartao">
+          <h2>💾 Cópia completa</h2>
+          <p>As despesas já ficam guardadas no sistema. Esta cópia é opcional, para guardar no computador ou pen drive.</p>
+          <button class="btn" id="btn-backup">Baixar cópia completa</button>
+        </div>
+        <div class="cartao">
+          <h2>📂 Importar uma cópia</h2>
+          <p>Envia para o sistema as despesas de um arquivo de cópia (inclusive da versão antiga do app). Despesas repetidas não entram duas vezes.</p>
+          <button class="btn" id="btn-importar">Escolher arquivo</button>
+          <input type="file" id="arq-importar" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <!-- ===== EQUIPE ===== -->
+      <section class="tela" id="tela-equipe">
+        <div class="cartao">
+          <p style="margin:0"><strong>Para dar acesso a alguém:</strong> peça para a pessoa abrir o portal e tocar em <em>Primeiro acesso? Criar minha conta</em>. O nome dela vai aparecer aqui. Toque em <strong>Liberar acesso</strong>.</p>
+        </div>
+        <div id="lista-equipe"></div>
+      </section>
+
+      <!-- ===== AJUDA ===== -->
+      <section class="tela" id="tela-ajuda">
+        <div class="cartao ajuda">
+          <h2>Como usar o portal</h2>
+          <ol>
+            <li><strong>Lançar uma despesa:</strong> clique em <em>Nova despesa</em>, escolha o tipo, digite o valor e clique em <em>Salvar despesa</em>.</li>
+            <li><strong>Conta que ainda não foi paga:</strong> marque <em>Não, a pagar</em> e informe o vencimento. Ela aparece em <em>Contas a pagar</em>. Quando pagar, clique em <em>Marcar como paga</em>.</li>
+            <li><strong>Despesa que se repete todo mês</strong> (aluguel, energia, salário): marque <em>Repete todo mês</em>. No mês seguinte o Painel mostra um botão para lançar todas de uma vez.</li>
+            <li><strong>Errou alguma coisa?</strong> Abra <em>Todas as despesas</em>, encontre a despesa e clique em <em>Alterar</em> ou <em>Excluir</em>.</li>
+            <li><strong>Relatórios:</strong> escolha o mês ou o ano e clique em <em>Imprimir relatório</em>.</li>
+            <li><strong>Planilha para o contador:</strong> em <em>Planilha e cópia</em>, clique em <em>Baixar planilha</em>.</li>
+            <li>Tudo o que um colega lança aparece para os outros. Não precisa fazer cópia de segurança.</li>
+          </ol>
+        </div>
+        <div class="cartao ajuda">
+          <h2>Instalar no celular ou computador</h2>
+          <ul>
+            <li><strong>Android ou computador (Chrome/Edge):</strong> no Painel, clique em <em>Instalar</em>. Ou use o menu do navegador (⋮) → <em>Instalar app</em>.</li>
+            <li><strong>iPhone/iPad (Safari):</strong> toque em <em>Compartilhar</em> (quadrado com seta para cima) → <em>Adicionar à Tela de Início</em>.</li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <div class="veu" id="veu"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Conexão com o sistema ----------
+  var SUPABASE_URL = "https://lczytbszbmicjjdkxnal.supabase.co";
+  var SUPABASE_CHAVE = "sb_publishable_vXixL2DnE0KfNGRxATjLvg_h1C2LBf0"; // chave pública; o acesso é controlado pelas regras do banco
+  var CHAVE_LOCAL_ANTIGA = "cartorio-trindade-despesas-v1"; // versão anterior (dados só no aparelho)
+
+  var CATEGORIAS = [
+    { id: "pessoal",    nome: "Salários e encargos",       ic: "👥" },
+    { id: "aluguel",    nome: "Aluguel e condomínio",      ic: "🏢" },
+    { id: "energia",    nome: "Energia elétrica",          ic: "💡" },
+    { id: "agua",       nome: "Água e esgoto",             ic: "🚰" },
+    { id: "telefone",   nome: "Telefone e internet",       ic: "📞" },
+    { id: "sistemas",   nome: "Sistemas e informática",    ic: "💻" },
+    { id: "material",   nome: "Material de escritório",    ic: "📎" },
+    { id: "selos",      nome: "Selos, taxas e fundos",     ic: "🏷️" },
+    { id: "impostos",   nome: "Impostos (ISS, IR, INSS)",  ic: "🧾" },
+    { id: "manutencao", nome: "Manutenção e reformas",     ic: "🔧" },
+    { id: "limpeza",    nome: "Limpeza e copa",            ic: "🧹" },
+    { id: "servicos",   nome: "Contador e serviços",       ic: "🤝" },
+    { id: "correios",   nome: "Correios e transporte",     ic: "📦" },
+    { id: "banco",      nome: "Tarifas bancárias",         ic: "🏦" },
+    { id: "outros",     nome: "Outras despesas",           ic: "📌" }
+  ];
+  var FORMAS = ["PIX", "Boleto", "Dinheiro", "Transferência", "Cartão", "Débito automático"];
+  var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+  // ---------- Utilidades ----------
+  function $(s) { return document.querySelector(s); }
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function novoId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+  function hojeISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function mesAtual() { return hojeISO().slice(0, 7); }
+  function dinheiro(c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+  function dataBR(iso) { if (!iso) return ""; var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function nomeMes(ym) {
+    var p = ym.split("-"); var m = MESES[parseInt(p[1], 10) - 1];
+    return m.charAt(0).toUpperCase() + m.slice(1) + " de " + p[0];
+  }
+  function lerValor(txt) {
+    var s = String(txt || "").replace(/[R$\s]/g, "");
+    if (!s) return 0;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    else if (/^\d{1,3}\.\d{3}$/.test(s)) s = s.replace(".", "");
+    var n = Number(s);
+    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  }
+  function valorParaCampo(c) { return (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cat(id) {
+    for (var i = 0; i < CATEGORIAS.length; i++) if (CATEGORIAS[i].id === id) return CATEGORIAS[i];
+    return CATEGORIAS[CATEGORIAS.length - 1];
+  }
+  function vencida(d) { return d.status === "apagar" && d.data < hojeISO(); }
+  function doMes(ym) { return despesas.filter(function (d) { return d.data.slice(0, 7) === ym; }); }
+  function soma(lista) { return lista.reduce(function (t, d) { return t + d.valor; }, 0); }
+  function ordenar(lista) { return lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }); }
+
+  var toastTimer;
+  function aviso(msg, longo) {
+    var t = $("#toast"); t.textContent = msg; t.classList.add("vis");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("vis"); }, longo ? 6000 : 3200);
+  }
+  function traduzErro(e) {
+    var m = String((e && (e.message || e.error_description)) || e || "");
+    if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return "Sem conexão com a internet. Verifique a internet e tente de novo.";
+    if (/Invalid login credentials/i.test(m)) return "E-mail ou senha errados.";
+    if (/Email not confirmed/i.test(m)) return "Falta confirmar seu e-mail: abra a mensagem que enviamos e toque no link.";
+    if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use “Entrar”.";
+    if (/Password should be at least|weak/i.test(m)) return "A senha precisa ter pelo menos 6 letras ou números.";
+    if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+    if (/valid email|invalid.*email|Unable to validate email/i.test(m)) return "Este e-mail não parece certo. Confira.";
+    if (/JWT|session|not authenticated/i.test(m)) return "Sua sessão terminou. Entre de novo.";
+    if (/administrador/i.test(m)) return m.replace(/^.*?(É preciso)/, "$1");
+    if (/row-level security|permission denied/i.test(m)) return "Você não tem permissão para isso. Fale com o responsável.";
+    return "Não deu certo. Tente de novo. (" + m + ")";
+  }
+
+  // ---------- Telas ----------
+  var telaAtual = "carregando";
+  var TITULOS = { painel: "Painel", nova: "Nova despesa", apagar: "Contas a pagar", lista: "Todas as despesas",
+    relatorio: "Relatórios", exportar: "Planilha e cópia", equipe: "Equipe", ajuda: "Ajuda" };
+  $("#btn-menu").onclick = function () { $("#portal").classList.add("menu-aberto"); };
+  $("#veu").onclick = function () { $("#portal").classList.remove("menu-aberto"); };
+  (function () {
+    var d = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    $("#hoje").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  })();
+  function mostrar(tela) {
+    telaAtual = tela;
+    document.querySelectorAll("section.tela").forEach(function (s) { s.classList.remove("ativa"); });
+    $("#tela-" + tela).classList.add("ativa");
+    var dentro = TITULOS.hasOwnProperty(tela);
+    $("#portal").hidden = !dentro;
+    $("#fora").hidden = dentro;
+    if (dentro) {
+      $("#titulo-pagina").textContent = tela === "nova" && $("#f-id").value ? "Alterar despesa" : TITULOS[tela];
+      document.title = TITULOS[tela] + " — Portal de Despesas";
+      $("#btn-voltar").hidden = tela === "painel";
+    }
+    document.querySelectorAll(".navl button").forEach(function (b) { b.classList.toggle("ativo", b.getAttribute("data-ir") === tela); });
+    $("#portal").classList.remove("menu-aberto");
+    window.scrollTo(0, 0);
+  }
+  function ir(tela) {
+    mostrar(tela);
+    if (tela === "nova" && !$("#f-id").value) limparForm();
+    if (tela === "painel") desenharInicio();
+    if (tela === "apagar") desenharApagar();
+    if (tela === "lista") desenharLista();
+    if (tela === "relatorio") desenharRelatorio();
+    if (tela === "equipe") carregarEquipe();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ir]");
+    if (b) { if (b.getAttribute("data-ir") === "nova") $("#f-id").value = ""; ir(b.getAttribute("data-ir")); }
+  });
+
+  // ---------- Sistema indisponível (sem internet ao abrir) ----------
+  if (!window.supabase || !window.supabase.createClient) {
+    $("#txt-carregando").innerHTML = "📡 Sem internet.<br>O app precisa de internet para mostrar as despesas da equipe.<br><br>" +
+      '<button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+    return;
+  }
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  // ---------- Estado ----------
+  var despesas = [];
+  var eu = null;          // { user_id, nome, email, papel, aprovado }
+  var ultimaCarga = null;
+  var carregandoAgora = false;
+
+  function doBanco(r) {
+    return { id: r.id, serie: r.serie, cat: r.cat, valor: Number(r.valor_centavos), desc: r.descricao, status: r.status,
+      data: r.data, forma: r.forma, forn: r.fornecedor, obs: r.obs, fixa: r.fixa };
+  }
+  function paraBanco(d) {
+    return { id: d.id, serie: d.serie || null, cat: d.cat, valor_centavos: d.valor, descricao: d.desc || "", status: d.status,
+      data: d.data, forma: d.forma || "", fornecedor: d.forn || "", obs: d.obs || "", fixa: !!d.fixa };
+  }
+
+  async function carregarDespesas() {
+    if (carregandoAgora) return;
+    carregandoAgora = true;
+    try {
+      var todas = [], de = 0, PAG = 1000;
+      while (true) {
+        var r = await sb.from("despesas").select("*").order("data").order("criado_em").range(de, de + PAG - 1);
+        if (r.error) throw r.error;
+        todas = todas.concat(r.data);
+        if (r.data.length < PAG) break;
+        de += PAG;
+      }
+      despesas = todas.map(doBanco);
+      ultimaCarga = new Date();
+    } finally { carregandoAgora = false; }
+  }
+  async function atualizarTudo(silencioso) {
+    try { await carregarDespesas(); }
+    catch (e) { if (!silencioso) aviso(traduzErro(e), true); return; }
+    contarVencidas();
+    if (telaAtual === "painel") desenharInicio();
+    else if (telaAtual === "apagar") desenharApagar();
+    else if (telaAtual === "lista") desenharLista();
+    else if (telaAtual === "relatorio") desenharRelatorio();
+  }
+  // Mantém em dia com o que os colegas lançam
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && eu && eu.aprovado) atualizarTudo(true); });
+  setInterval(function () { if (!document.hidden && eu && eu.aprovado && telaAtual !== "nova") atualizarTudo(true); }, 60000);
+
+  // ---------- Entrar / sair ----------
+  function msgEntrar(txt, ok) {
+    var m = $("#msg-entrar"); m.textContent = txt || ""; m.className = "msg" + (txt ? " vis " + (ok ? "ok-msg" : "erro-msg") : "");
+  }
+  function formEntrar(qual) {
+    ["form-entrar", "form-cadastro", "form-esqueci", "form-nova-senha"].forEach(function (f) { $("#" + f).hidden = f !== qual; });
+    $("#titulo-entrar").textContent = { "form-entrar": "Entrar", "form-cadastro": "Criar minha conta", "form-esqueci": "Esqueci minha senha", "form-nova-senha": "Senha nova" }[qual];
+    msgEntrar("");
+  }
+  $("#ir-cadastro").onclick = function () { formEntrar("form-cadastro"); };
+  $("#ir-esqueci").onclick = function () { $("#r-email").value = $("#e-email").value; formEntrar("form-esqueci"); };
+  document.querySelectorAll("[data-voltar]").forEach(function (b) { b.onclick = function () { formEntrar("form-entrar"); }; });
+
+  async function ocupado(botao, fn) {
+    var txt = botao.textContent; botao.disabled = true; botao.textContent = "Aguarde…";
+    try { return await fn(); } finally { botao.disabled = false; botao.textContent = txt; }
+  }
+
+  $("#form-entrar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("#e-email").value.trim(), senha = $("#e-senha").value;
+    if (!email || !senha) { msgEntrar("Preencha o e-mail e a senha."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.signInWithPassword({ email: email, password: senha });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      $("#e-senha").value = ""; await iniciarSessao(r.data.session);
+    });
+  });
+  $("#form-cadastro").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nome = $("#c-nome").value.trim(), email = $("#c-email").value.trim(), senha = $("#c-senha").value;
+    if (!nome || !email || !senha) { msgEntrar("Preencha nome, e-mail e senha."); return; }
+    if (senha.length < 6) { msgEntrar("A senha precisa ter pelo menos 6 letras ou números."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.signUp({ email: email, password: senha, options: { data: { nome: nome }, emailRedirectTo: location.origin + location.pathname } });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) { msgEntrar("Este e-mail já tem conta. Use “Entrar”."); return; }
+      $("#c-senha").value = "";
+      if (r.data.session) { await iniciarSessao(r.data.session); return; }
+      formEntrar("form-entrar"); $("#e-email").value = email;
+      msgEntrar("Conta criada! Enviamos um e-mail para " + email + ". Abra a mensagem e toque no link para confirmar. Depois volte aqui e entre.", true);
+    });
+  });
+  $("#form-esqueci").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("#r-email").value.trim();
+    if (!email) { msgEntrar("Digite seu e-mail."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      msgEntrar("Pronto! Se este e-mail tiver conta, chegará uma mensagem com o link para criar a senha nova.", true);
+    });
+  });
+  $("#form-nova-senha").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var senha = $("#n-senha").value;
+    if (senha.length < 6) { msgEntrar("A senha precisa ter pelo menos 6 letras ou números."); return; }
+    ocupado(this.querySelector("[type=submit]"), async function () {
+      var r = await sb.auth.updateUser({ password: senha });
+      if (r.error) { msgEntrar(traduzErro(r.error)); return; }
+      $("#n-senha").value = ""; aviso("Senha nova salva! ✅");
+      var s = await sb.auth.getSession(); await iniciarSessao(s.data.session);
+    });
+  });
+
+  async function sair() {
+    await sb.auth.signOut();
+    eu = null; despesas = [];
+    formEntrar("form-entrar"); mostrar("entrar");
+  }
+  $("#btn-sair").onclick = function () { if (confirm("Sair do app neste aparelho?")) sair(); };
+  $("#btn-sair2").onclick = sair;
+  $("#btn-verificar").onclick = function () {
+    var b = this; ocupado(b, async function () { var s = await sb.auth.getSession(); await iniciarSessao(s.data.session); });
+  };
+
+  var emRecuperacao = false;
+  sb.auth.onAuthStateChange(function (evento) {
+    if (evento === "PASSWORD_RECOVERY") { emRecuperacao = true; mostrar("entrar"); formEntrar("form-nova-senha"); }
+  });
+
+  async function iniciarSessao(sessao) {
+    if (!sessao) { mostrar("entrar"); formEntrar("form-entrar"); return; }
+    if (emRecuperacao && !$("#form-nova-senha").hidden) return;
+    emRecuperacao = false;
+    mostrar("carregando"); $("#txt-carregando").textContent = "Abrindo…";
+    var r = await sb.from("membros").select("*").eq("user_id", sessao.user.id).maybeSingle();
+    if (r.error) {
+      $("#txt-carregando").innerHTML = esc(traduzErro(r.error)) + '<br><br><button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+      return;
+    }
+    eu = r.data || { user_id: sessao.user.id, email: sessao.user.email, nome: "", papel: "usuario", aprovado: false };
+    $("#quem").textContent = "👤 " + (eu.nome || eu.email);
+    $("#quem-papel").textContent = eu.papel === "admin" ? "Responsável (administrador)" : "Equipe";
+    if (!eu.aprovado) { mostrar("aguardando"); return; }
+    $("#menu-equipe").hidden = eu.papel !== "admin";
+    $("#atalho-equipe").hidden = eu.papel !== "admin";
+    $("#txt-carregando").textContent = "Buscando as despesas…";
+    try { await carregarDespesas(); }
+    catch (e) {
+      $("#txt-carregando").innerHTML = esc(traduzErro(e)) + '<br><br><button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
+      return;
+    }
+    contarVencidas();
+    ir("painel");
+  }
+
+  // ---------- Início ----------
+  function dadosLocaisAntigos() {
+    try { var d = JSON.parse(localStorage.getItem(CHAVE_LOCAL_ANTIGA) || "[]"); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+  }
+  function desenharInicio() {
+    var ym = mesAtual(), lista = doMes(ym);
+    $("#titulo-mes").textContent = "Resumo de " + nomeMes(ym) + ".";
+    var pagas = lista.filter(function (d) { return d.status === "pago"; });
+    var abertas = lista.filter(function (d) { return d.status === "apagar"; });
+    $("#r-total").textContent = dinheiro(soma(lista));
+    $("#r-pago").textContent = dinheiro(soma(pagas));
+    $("#r-apagar").textContent = dinheiro(soma(abertas));
+    $("#r-vencidas").textContent = dinheiro(soma(despesas.filter(vencida)));
+    var hora = new Date().getHours(), primeiro = (eu && (eu.nome || "").split(" ")[0]) || "";
+    $("#saudacao").textContent = (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + (primeiro ? ", " + primeiro : "") + "!";
+    desenharGrafico();
+    $("#sincronia").textContent = ultimaCarga ? "Atualizado às " + ultimaCarga.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+
+    var antigas = dadosLocaisAntigos();
+    $("#aviso-local").innerHTML = antigas.length ?
+      '<div class="aviso">📱 Este aparelho tem ' + antigas.length + " despesa(s) lançada(s) na versão antiga do app, que ainda não estão no sistema.<br>" +
+      '<button class="btn principal" id="enviar-antigas">Enviar para o sistema</button></div>' : "";
+    var ba = $("#enviar-antigas");
+    if (ba) ba.onclick = function () { importarLista(antigas, this, function () { try { localStorage.removeItem(CHAVE_LOCAL_ANTIGA); } catch (e) {} }); };
+
+    var venc = despesas.filter(vencida);
+    $("#aviso-vencidas").innerHTML = venc.length ?
+      '<div class="aviso vermelho">🔴 Há ' + venc.length + (venc.length === 1 ? " conta vencida" : " contas vencidas") +
+      " sem pagamento (" + dinheiro(soma(venc)) + ').<br><button class="btn perigo" id="ver-vencidas">Ver contas vencidas</button></div>' : "";
+    var bv = $("#ver-vencidas");
+    if (bv) bv.onclick = function () { ir("apagar"); };
+
+    var pend = fixasPendentes(ym);
+    $("#aviso-fixas").innerHTML = pend.length ?
+      '<div class="aviso">📅 Há ' + pend.length + (pend.length === 1 ? " despesa fixa" : " despesas fixas") +
+      (pend.length === 1 ? " que ainda não foi lançada" : " que ainda não foram lançadas") + " neste mês (" + pend.map(function (p) { return esc(p.desc || cat(p.cat).nome); }).join(", ") +
+      ').<br><button class="btn principal" id="lancar-fixas">Lançar despesas fixas de ' + MESES[parseInt(ym.slice(5), 10) - 1] + "</button></div>" : "";
+    var bf = $("#lancar-fixas");
+    if (bf) bf.onclick = function () { lancarFixas(ym, this); };
+
+    var prox = ordenar(despesas.filter(function (d) { return d.status === "apagar"; })).slice(0, 5);
+    var box = $("#proximas"); box.innerHTML = "";
+    if (!prox.length) box.innerHTML = '<div class="cartao vazio">Nenhuma conta a pagar. 👍</div>';
+    prox.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+  }
+
+  function contarVencidas() {
+    var n = despesas.filter(vencida).length, q = $("#qtd-vencidas");
+    q.textContent = n; q.hidden = !n;
+  }
+  function desenharGrafico() {
+    var hoje = new Date(), cols = [];
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+      var ym = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      cols.push({ ym: ym, v: soma(doMes(ym)), atual: i === 0 });
+    }
+    var max = Math.max.apply(null, cols.map(function (c) { return c.v; })) || 1;
+    $("#grafico").innerHTML = cols.map(function (c) {
+      var m = MESES[parseInt(c.ym.slice(5), 10) - 1].slice(0, 3);
+      var curto = c.v >= 100000000 ? (c.v / 100000000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi"
+        : c.v >= 100000 ? (c.v / 100000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : dinheiro(c.v).replace(",00", "");
+      return '<div class="col' + (c.atual ? " atual" : "") + '" title="' + nomeMes(c.ym) + ": " + dinheiro(c.v) + '">' +
+        '<span class="v">' + esc(curto) + '</span><div class="b" style="height:' + Math.max(2, c.v / max * 100) + '%"></div>' +
+        '<span class="m">' + m.charAt(0).toUpperCase() + m.slice(1) + "</span></div>";
+    }).join("");
+  }
+  function desenharApagar() {
+    var hoje = hojeISO(), em7 = new Date(); em7.setDate(em7.getDate() + 7);
+    var lim = em7.getFullYear() + "-" + String(em7.getMonth() + 1).padStart(2, "0") + "-" + String(em7.getDate()).padStart(2, "0");
+    var abertas = ordenar(despesas.filter(function (d) { return d.status === "apagar"; }));
+    var grupos = [
+      { t: "🔴 Vencidas", c: "verm", l: abertas.filter(function (d) { return d.data < hoje; }) },
+      { t: "🟠 Vencem nos próximos 7 dias", c: "lar", l: abertas.filter(function (d) { return d.data >= hoje && d.data <= lim; }) },
+      { t: "🔵 Mais adiante", c: "azl", l: abertas.filter(function (d) { return d.data > lim; }) }
+    ];
+    var box = $("#apagar-conteudo"); box.innerHTML = "";
+    var topo = el("div", { class: "resumo" },
+      '<div class="cx apagar"><div class="rot">Total a pagar</div><div class="val">' + dinheiro(soma(abertas)) + "</div></div>" +
+      '<div class="cx total"><div class="rot">Quantidade de contas</div><div class="val">' + abertas.length + "</div></div>" +
+      '<div class="cx pago" style="background:var(--vermelho-claro);border-color:var(--vermelho);color:var(--vermelho)"><div class="rot">Já vencidas</div><div class="val">' + dinheiro(soma(grupos[0].l)) + "</div></div>");
+    box.appendChild(topo);
+    if (!abertas.length) { box.appendChild(el("div", { class: "cartao vazio" }, "Nenhuma conta a pagar. 👍")); return; }
+    grupos.forEach(function (g) {
+      if (!g.l.length) return;
+      box.appendChild(el("div", { class: "grupo-tit " + g.c }, "<span>" + g.t + " (" + g.l.length + ")</span><span>" + dinheiro(soma(g.l)) + "</span>"));
+      g.l.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+    });
+  }
+
+  // ---------- Despesas fixas ----------
+  function fixasPendentes(ym) {
+    var ultima = {};
+    despesas.forEach(function (d) {
+      if (!d.fixa || !d.serie) return;
+      if (!ultima[d.serie] || d.data > ultima[d.serie].data) ultima[d.serie] = d;
+    });
+    return Object.keys(ultima).map(function (k) { return ultima[k]; }).filter(function (u) { return u.data.slice(0, 7) < ym; });
+  }
+  function lancarFixas(ym, botao) {
+    ocupado(botao, async function () {
+      await carregarDespesas(); // evita lançar em dobro se um colega acabou de lançar
+      var pend = fixasPendentes(ym);
+      if (!pend.length) { aviso("As despesas fixas deste mês já foram lançadas."); desenharInicio(); return; }
+      var ano = parseInt(ym.slice(0, 4), 10), mes = parseInt(ym.slice(5), 10), ultimoDia = new Date(ano, mes, 0).getDate();
+      var novas = pend.map(function (u) {
+        var dia = Math.min(parseInt(u.data.slice(8), 10), ultimoDia);
+        return paraBanco({ id: novoId(), serie: u.serie, cat: u.cat, valor: u.valor, desc: u.desc, forn: u.forn, forma: u.forma,
+          obs: "", fixa: true, status: "apagar", data: ym + "-" + String(dia).padStart(2, "0") });
+      });
+      var r = await sb.from("despesas").insert(novas);
+      if (r.error) { aviso(traduzErro(r.error), true); return; }
+      aviso(novas.length + " despesa(s) fixa(s) lançada(s) como a pagar. Confira os valores.", true);
+      await atualizarTudo();
+    });
+  }
+
+  // ---------- Formulário ----------
+  var formCat = "", formStatus = "pago", formForma = "PIX";
+  (function montarForm() {
+    var g = $("#f-cat");
+    CATEGORIAS.forEach(function (c) {
+      g.appendChild(el("button", { type: "button", "data-v": c.id, role: "radio", "aria-checked": "false" },
+        '<span class="ic" aria-hidden="true">' + c.ic + "</span>" + esc(c.nome)));
+    });
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      formCat = b.getAttribute("data-v"); marcar(g, formCat); $("#e-cat").classList.remove("vis");
+    });
+    var f = $("#f-forma");
+    FORMAS.forEach(function (x) { f.appendChild(el("button", { type: "button", "data-v": x }, esc(x))); });
+    f.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; formForma = b.getAttribute("data-v"); marcar(f, formForma); });
+    $("#f-status").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; formStatus = b.getAttribute("data-v"); atualizarStatusForm(); });
+  })();
+  function marcar(grupo, v) {
+    grupo.querySelectorAll("button").forEach(function (b) {
+      var s = b.getAttribute("data-v") === v; b.classList.toggle("sel", s);
+      if (b.hasAttribute("role")) b.setAttribute("aria-checked", s ? "true" : "false");
+    });
+  }
+  function atualizarStatusForm() {
+    marcar($("#f-status"), formStatus);
+    $("#rot-data").textContent = formStatus === "pago" ? "5. Data do pagamento" : "5. Data de vencimento";
+  }
+  function atualizarSugestoes() {
+    var ds = {}, fs = {};
+    despesas.forEach(function (d) { if (d.desc) ds[d.desc] = 1; if (d.forn) fs[d.forn] = 1; });
+    $("#sugestoes-desc").innerHTML = Object.keys(ds).slice(0, 300).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+    $("#sugestoes-forn").innerHTML = Object.keys(fs).slice(0, 300).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+  }
+  function limparForm() {
+    $("#titulo-form").textContent = "Nova despesa";
+    $("#f-id").value = ""; formCat = ""; formStatus = "pago"; formForma = "PIX";
+    marcar($("#f-cat"), ""); marcar($("#f-forma"), formForma); atualizarStatusForm();
+    $("#f-valor").value = ""; $("#f-desc").value = ""; $("#f-data").value = hojeISO();
+    $("#f-forn").value = ""; $("#f-obs").value = ""; $("#f-fixa").checked = false;
+    document.querySelectorAll(".erro").forEach(function (x) { x.classList.remove("vis"); });
+    atualizarSugestoes();
+  }
+  function editar(id) {
+    var d = despesas.find(function (x) { return x.id === id; }); if (!d) return;
+    ir("nova");
+    $("#titulo-form").textContent = "Alterar despesa"; $("#titulo-pagina").textContent = "Alterar despesa";
+    $("#f-id").value = d.id; formCat = d.cat; formStatus = d.status; formForma = d.forma || "";
+    marcar($("#f-cat"), formCat); marcar($("#f-forma"), formForma); atualizarStatusForm();
+    $("#f-valor").value = valorParaCampo(d.valor); $("#f-desc").value = d.desc || "";
+    $("#f-data").value = d.data; $("#f-forn").value = d.forn || ""; $("#f-obs").value = d.obs || "";
+    $("#f-fixa").checked = !!d.fixa;
+    document.querySelectorAll(".erro").forEach(function (x) { x.classList.remove("vis"); });
+    atualizarSugestoes();
+  }
+  $("#f-valor").addEventListener("blur", function () { var c = lerValor(this.value); if (c) this.value = valorParaCampo(c); });
+  $("#btn-cancelar").onclick = function () { $("#f-id").value = ""; ir("painel"); };
+
+  $("#form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var valor = lerValor($("#f-valor").value), data = $("#f-data").value, ok = true, primeiroErro = null;
+    if (!formCat) { $("#e-cat").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-cat"); }
+    if (!valor) { $("#e-valor").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-valor"); } else $("#e-valor").classList.remove("vis");
+    if (!data) { $("#e-data").classList.add("vis"); ok = false; primeiroErro = primeiroErro || $("#f-data"); } else $("#e-data").classList.remove("vis");
+    if (!ok) { primeiroErro.scrollIntoView({ behavior: "smooth", block: "center" }); aviso("Faltou preencher algum campo."); return; }
+
+    var id = $("#f-id").value;
+    var existente = id && despesas.find(function (x) { return x.id === id; });
+    var reg = {
+      id: existente ? existente.id : novoId(), cat: formCat, valor: valor, desc: $("#f-desc").value.trim() || cat(formCat).nome,
+      status: formStatus, data: data, forma: formForma, forn: $("#f-forn").value.trim(), obs: $("#f-obs").value.trim(),
+      fixa: $("#f-fixa").checked, serie: existente ? existente.serie : null
+    };
+    if (reg.fixa && !reg.serie) reg.serie = reg.id;
+    if (!reg.fixa) reg.serie = null;
+
+    ocupado($("#btn-salvar"), async function () {
+      var r = existente
+        ? await sb.from("despesas").update(paraBanco(reg)).eq("id", reg.id).select()
+        : await sb.from("despesas").insert(paraBanco(reg)).select();
+      if (r.error) { aviso(traduzErro(r.error), true); return; }
+      if (existente && (!r.data || !r.data.length)) { aviso("Esta despesa foi excluída por outra pessoa.", true); }
+      $("#f-id").value = "";
+      aviso(existente ? "Despesa alterada. ✅" : "Despesa salva! ✅");
+      await carregarDespesas().catch(function () {});
+      contarVencidas(); ir(existente ? "lista" : "painel");
+    });
+  });
+
+  // ---------- Lista ----------
+  function cartaoItem(d) {
+    var c = cat(d.cat), v = vencida(d);
+    var div = el("div", { class: "item " + (d.status === "apagar" ? "apagar " : "") + (v ? "vencida" : "") });
+    var etq = d.status === "pago" ? '<span class="etq pago">Paga em ' + dataBR(d.data) + "</span>" :
+      (v ? '<span class="etq vencida">Vencida em ' + dataBR(d.data) + "</span>" : '<span class="etq apagar">Vence em ' + dataBR(d.data) + "</span>");
+    if (d.fixa) etq += '<span class="etq fixa">Fixa mensal</span>';
+    div.innerHTML =
+      '<div class="top"><div class="desc">' + c.ic + " " + esc(d.desc) + '</div><div class="v">' + dinheiro(d.valor) + "</div></div>" +
+      '<div class="meta">' + esc(c.nome) + (d.forn ? " · " + esc(d.forn) : "") + (d.forma ? " · " + esc(d.forma) : "") + "</div>" +
+      (d.obs ? '<div class="meta">📝 ' + esc(d.obs) + "</div>" : "") + etq +
+      '<div class="acoes nao-imprimir">' +
+      (d.status === "apagar" ? '<button class="btn verde peq" data-acao="pagar">✅ Marcar como paga</button>' : "") +
+      '<button class="btn peq" data-acao="editar">✏️ Alterar</button>' +
+      '<button class="btn perigo peq" data-acao="excluir">🗑️ Excluir</button></div>';
+    div.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-acao]"); if (!b) return;
+      var a = b.getAttribute("data-acao");
+      if (a === "editar") editar(d.id);
+      if (a === "pagar") {
+        var resp = prompt("Data do pagamento (dia/mês/ano):", dataBR(hojeISO()));
+        if (resp === null) return;
+        var m = resp.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (!m) { aviso("Data inválida. Use o formato 25/12/2026."); return; }
+        var nd = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+        ocupado(b, async function () {
+          var r = await sb.from("despesas").update({ status: "pago", data: nd }).eq("id", d.id);
+          if (r.error) { aviso(traduzErro(r.error), true); return; }
+          aviso("Conta marcada como paga. ✅"); await atualizarTudo();
+        });
+      }
+      if (a === "excluir") {
+        if (!confirm("Excluir esta despesa?\n\n" + d.desc + " — " + dinheiro(d.valor) + "\n\nEla some para toda a equipe. Isso não pode ser desfeito.")) return;
+        ocupado(b, async function () {
+          var r = await sb.from("despesas").delete().eq("id", d.id);
+          if (r.error) { aviso(traduzErro(r.error), true); return; }
+          aviso("Despesa excluída."); await atualizarTudo();
+        });
+      }
+    });
+    return div;
+  }
+  function desenharLista() {
+    var ym = $("#l-mes").value, st = $("#l-status").value, q = $("#l-busca").value.trim().toLowerCase();
+    var lista = despesas.filter(function (d) {
+      if (ym && d.data.slice(0, 7) !== ym) return false;
+      if (st !== "todas" && d.status !== st) return false;
+      if (q && ((d.desc || "") + " " + (d.forn || "") + " " + (d.obs || "") + " " + cat(d.cat).nome).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    lista = ordenar(lista).reverse();
+    $("#l-total").textContent = lista.length + (lista.length === 1 ? " despesa" : " despesas") + " — total " + dinheiro(soma(lista)) +
+      (ym ? " (" + nomeMes(ym) + ")" : " (todos os meses)");
+    var box = $("#l-itens"); box.innerHTML = "";
+    if (!lista.length) box.innerHTML = '<div class="cartao vazio">Nenhuma despesa encontrada.</div>';
+    lista.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+  }
+  $("#l-mes").value = mesAtual();
+  ["#l-mes", "#l-status", "#l-busca"].forEach(function (s) { $(s).addEventListener("input", desenharLista); });
+
+  // ---------- Relatório ----------
+  function desenharRelatorio() {
+    var tipo = $("#rel-tipo").value;
+    $("#rel-mes").hidden = tipo !== "mes"; $("#rel-ano").hidden = tipo !== "ano";
+    $("#rot-rel-per").textContent = tipo === "mes" ? "Mês" : "Ano";
+    var anos = {}; anos[mesAtual().slice(0, 4)] = 1;
+    despesas.forEach(function (d) { anos[d.data.slice(0, 4)] = 1; });
+    var selAno = $("#rel-ano"), atual = selAno.value || mesAtual().slice(0, 4);
+    selAno.innerHTML = Object.keys(anos).sort().reverse().map(function (a) { return "<option>" + a + "</option>"; }).join("");
+    selAno.value = atual;
+
+    var per, lista;
+    if (tipo === "mes") { per = $("#rel-mes").value || mesAtual(); lista = doMes(per); per = nomeMes(per); }
+    else { per = selAno.value; lista = despesas.filter(function (d) { return d.data.slice(0, 4) === per; }); per = "Ano de " + per; }
+    var total = soma(lista), pagas = soma(lista.filter(function (d) { return d.status === "pago"; }));
+    var porCat = {};
+    lista.forEach(function (d) { porCat[d.cat] = (porCat[d.cat] || 0) + d.valor; });
+    var cats = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; });
+    var max = cats.length ? porCat[cats[0]] : 1;
+
+    var h = '<div class="so-impressao"><strong>Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO</strong><br>Relatório de despesas — emitido em ' + dataBR(hojeISO()) + "</div>";
+    h += "<h3 style='margin-top:0'>" + esc(per) + "</h3>";
+    h += '<div class="resumo"><div class="cx total"><div class="rot">Total</div><div class="val">' + dinheiro(total) +
+      '</div></div><div class="cx pago"><div class="rot">Pago</div><div class="val">' + dinheiro(pagas) +
+      '</div></div><div class="cx apagar"><div class="rot">A pagar</div><div class="val">' + dinheiro(total - pagas) + "</div></div></div>";
+    if (!lista.length) { $("#rel-conteudo").innerHTML = h + '<div class="vazio">Nenhuma despesa neste período.</div>'; return; }
+
+    h += "<h3>Por tipo de despesa</h3>";
+    cats.forEach(function (id) {
+      var c = cat(id), v = porCat[id], pct = total ? Math.round(v / total * 1000) / 10 : 0;
+      h += '<div class="barra-linha"><div class="rot"><span>' + c.ic + " " + esc(c.nome) + "</span><span>" + dinheiro(v) +
+        " (" + String(pct).replace(".", ",") + '%)</span></div><div class="barra"><span style="width:' + Math.max(2, v / max * 100) + '%"></span></div></div>';
+    });
+    if (tipo === "ano") {
+      h += "<h3>Mês a mês</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Mês</th><th class='num'>Total</th></tr></thead><tbody>";
+      for (var m = 1; m <= 12; m++) {
+        var ym = selAno.value + "-" + String(m).padStart(2, "0");
+        h += "<tr><td>" + nomeMes(ym) + "</td><td class='num'>" + dinheiro(soma(lista.filter(function (d) { return d.data.slice(0, 7) === ym; }))) + "</td></tr>";
+      }
+      h += "</tbody></table></div>";
+    }
+    h += "<h3>Lista detalhada</h3><div class='tab-wrap'><table class='tab'><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Situação</th><th class='num'>Valor</th></tr></thead><tbody>";
+    ordenar(lista).forEach(function (d) {
+      h += "<tr><td>" + dataBR(d.data) + "</td><td>" + esc(d.desc) + (d.forn ? "<br><small>" + esc(d.forn) + "</small>" : "") +
+        "</td><td>" + esc(cat(d.cat).nome) + "</td><td>" + (d.status === "pago" ? "Paga" : (vencida(d) ? "Vencida" : "A pagar")) +
+        "</td><td class='num'>" + dinheiro(d.valor) + "</td></tr>";
+    });
+    h += "<tr><td colspan='4'><strong>Total</strong></td><td class='num'><strong>" + dinheiro(total) + "</strong></td></tr></tbody></table></div>";
+    $("#rel-conteudo").innerHTML = h;
+  }
+  $("#rel-mes").value = mesAtual();
+  ["#rel-tipo", "#rel-mes", "#rel-ano"].forEach(function (s) { $(s).addEventListener("change", desenharRelatorio); });
+
+  // ---------- Equipe ----------
+  async function carregarEquipe() {
+    var box = $("#lista-equipe"); box.innerHTML = '<div class="carregando">Carregando…</div>';
+    var r = await sb.from("membros").select("*").order("aprovado").order("criado_em");
+    if (r.error) { box.innerHTML = '<div class="cartao">' + esc(traduzErro(r.error)) + "</div>"; return; }
+    box.innerHTML = "";
+    r.data.forEach(function (m) {
+      var souEu = m.user_id === eu.user_id;
+      var c = el("div", { class: "cartao membro" });
+      c.innerHTML = '<div><div class="nm">' + esc(m.nome || "(sem nome)") + (souEu ? " (você)" : "") + '</div><div class="em">' + esc(m.email) + "</div>" +
+        (m.aprovado ? '<span class="etq pago">' + (m.papel === "admin" ? "Responsável (administrador)" : "Acesso liberado") + "</span>"
+                    : '<span class="etq apagar">Aguardando liberação</span>') + "</div>" +
+        '<div class="linha-btns">' +
+        (!m.aprovado ? '<button class="btn verde peq" data-a="liberar">✅ Liberar acesso</button>' : "") +
+        (m.aprovado && m.papel !== "admin" ? '<button class="btn peq" data-a="admin">Tornar administrador</button>' : "") +
+        (m.aprovado && m.papel === "admin" && !souEu ? '<button class="btn peq" data-a="usuario">Tirar administrador</button>' : "") +
+        (!souEu ? '<button class="btn perigo peq" data-a="remover">' + (m.aprovado ? "Bloquear acesso" : "Recusar") + "</button>" : "") +
+        "</div>";
+      c.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-a]"); if (!b) return;
+        var a = b.getAttribute("data-a"), mud;
+        if (a === "liberar") mud = { aprovado: true };
+        if (a === "admin") { if (!confirm("Tornar " + (m.nome || m.email) + " administrador?\nEle poderá liberar e bloquear pessoas.")) return; mud = { papel: "admin" }; }
+        if (a === "usuario") mud = { papel: "usuario" };
+        if (a === "remover") { if (!confirm("Bloquear o acesso de " + (m.nome || m.email) + "?\nAs despesas que ele lançou continuam no sistema.")) return; mud = { aprovado: false, papel: "usuario" }; }
+        ocupado(b, async function () {
+          var x = await sb.from("membros").update(mud).eq("user_id", m.user_id);
+          if (x.error) { aviso(traduzErro(x.error), true); return; }
+          aviso("Pronto. ✅"); carregarEquipe();
+        });
+      });
+      box.appendChild(c);
+    });
+  }
+
+  // ---------- Planilha, cópia e importação ----------
+  function baixar(nome, conteudo, tipo) {
+    var blob = new Blob([conteudo], { type: tipo });
+    var a = el("a", { href: URL.createObjectURL(blob), download: nome });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  $("#btn-backup").onclick = function () {
+    var pacote = { sistema: "despesas-cartorio-trindade", versao: 2, geradoEm: new Date().toISOString(), despesas: despesas };
+    baixar("copia-despesas-cartorio-" + hojeISO() + ".json", JSON.stringify(pacote, null, 1), "application/json");
+    aviso("Cópia salva na pasta Downloads.");
+  };
+  $("#btn-excel").onclick = function () {
+    var cab = ["Data", "Situação", "Tipo de despesa", "Descrição", "Fornecedor", "Forma de pagamento", "Valor", "Fixa mensal", "Observação"];
+    var linhas = [cab].concat(ordenar(despesas).map(function (d) {
+      return [dataBR(d.data), d.status === "pago" ? "Paga" : "A pagar", cat(d.cat).nome, d.desc, d.forn || "", d.forma || "",
+        valorParaCampo(d.valor), d.fixa ? "Sim" : "Não", d.obs || ""];
+    }));
+    var csv = linhas.map(function (l) {
+      return l.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";");
+    }).join("\r\n");
+    baixar("despesas-cartorio-" + hojeISO() + ".csv", "﻿" + csv, "text/csv;charset=utf-8");
+    aviso("Planilha salva na pasta Downloads. Abra com o Excel.");
+  };
+  $("#btn-importar").onclick = function () { $("#arq-importar").value = ""; $("#arq-importar").click(); };
+  $("#arq-importar").onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var p = JSON.parse(r.result), lista = Array.isArray(p) ? p : p.despesas;
+        if (!Array.isArray(lista)) throw new Error();
+        importarLista(lista, $("#btn-importar"));
+      } catch (e) { alert("Este arquivo não é uma cópia válida deste sistema."); }
+    };
+    r.readAsText(f);
+  };
+  // Envia despesas de uma cópia (ou da versão antiga) sem duplicar as que já estão no sistema
+  function importarLista(lista, botao, aoTerminar) {
+    var validas = lista.filter(function (d) { return d && d.data && /^\d{4}-\d{2}-\d{2}$/.test(d.data) && typeof d.valor === "number" && d.valor > 0; });
+    if (!validas.length) { alert("Não há despesas válidas para enviar."); return; }
+    if (!confirm("Enviar " + validas.length + " despesa(s) para o sistema?\nAs que já estiverem lá não serão repetidas.")) return;
+    ocupado(botao, async function () {
+      await carregarDespesas();
+      var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      var existentes = {}; despesas.forEach(function (d) { existentes[d.id] = 1; });
+      var mapaSerie = {}, mapaId = {};
+      validas.forEach(function (d) { mapaId[d.id] = uuid.test(d.id) ? d.id : null; });
+      // Ids da versão antiga não são UUID: converte de forma estável (para não duplicar se enviar de novo)
+      var linhas = [];
+      for (var i = 0; i < validas.length; i++) {
+        var d = validas[i];
+        var id = mapaId[d.id] || await uuidDe(d.id);
+        if (existentes[id]) continue;
+        var serie = null;
+        if (d.fixa && d.serie) serie = uuid.test(d.serie) ? d.serie : (mapaSerie[d.serie] || (mapaSerie[d.serie] = await uuidDe(d.serie)));
+        linhas.push(paraBanco({ id: id, serie: serie, cat: cat(d.cat).id, valor: Math.round(d.valor), desc: d.desc, status: d.status === "apagar" ? "apagar" : "pago",
+          data: d.data, forma: d.forma, forn: d.forn, obs: d.obs, fixa: !!d.fixa && !!serie }));
+      }
+      if (linhas.length) {
+        for (var j = 0; j < linhas.length; j += 500) {
+          var x = await sb.from("despesas").insert(linhas.slice(j, j + 500));
+          if (x.error) { aviso(traduzErro(x.error), true); return; }
+        }
+      }
+      if (aoTerminar) aoTerminar();
+      aviso(linhas.length ? linhas.length + " despesa(s) enviada(s) para o sistema. ✅" : "Todas essas despesas já estavam no sistema.", true);
+      await atualizarTudo();
+    });
+  }
+  async function uuidDe(texto) {
+    var h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cartorio-trindade:" + texto))).slice(0, 16);
+    h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+    var s = Array.from(h, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" + s.slice(16, 20) + "-" + s.slice(20);
+  }
+
+  // ---------- Instalar como aplicativo ----------
+  var pedidoInstalar = null;
+  var jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  function adiouInstalar() { try { return localStorage.getItem("cartorio-instalar-depois") === "1"; } catch (e) { return false; } }
+  function mostrarInstalar(texto, comBotao) {
+    if (jaInstalado || adiouInstalar()) return;
+    if (texto) $("#txt-instalar").innerHTML = texto;
+    $("#btn-instalar").hidden = !comBotao;
+    $("#cx-instalar").hidden = false;
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); pedidoInstalar = e; mostrarInstalar(null, true); });
+  $("#btn-instalar").onclick = function () {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    pedidoInstalar.userChoice.then(function (r) {
+      if (r.outcome === "accepted") { $("#cx-instalar").hidden = true; aviso("App instalado! Procure o ícone “Despesas Cartório”."); }
+      pedidoInstalar = null;
+    });
+  };
+  $("#btn-instalar-depois").onclick = function () {
+    try { localStorage.setItem("cartorio-instalar-depois", "1"); } catch (e) {}
+    $("#cx-instalar").hidden = true;
+  };
+  window.addEventListener("appinstalled", function () { $("#cx-instalar").hidden = true; });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !jaInstalado) {
+    mostrarInstalar("Para instalar no iPhone: toque em <strong>Compartilhar</strong> (quadrado com seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>.", false);
+  }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(function () {});
+
+  // ---------- Começo ----------
+  (async function () {
+    var s = await sb.auth.getSession();
+    await iniciarSessao(s.data.session);
+  })();
+})();
+</script>
+</body>
+</html>
