@@ -3,251 +3,570 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Despesas do Cartório</title>
+<title>Portal de Despesas</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b4f8a">
+<meta name="theme-color" content="#0b3a66">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Despesas Cartório">
-<meta name="description" content="Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
-<link rel="stylesheet" href="estilo.css">
+<meta name="description" content="Portal de controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --texto: #18202a;
+    --suave: #4a5563;
+    --borda: #cfd7e0;
+    --lateral: #0b3a66;
+    --lateral-2: #0e4a80;
+    --azul: #0b4f8a;
+    --azul-claro: #e6f0fa;
+    --verde: #1b7a3a;
+    --verde-claro: #e5f5ea;
+    --laranja: #a35200;
+    --laranja-claro: #fff1e0;
+    --vermelho: #b42318;
+    --vermelho-claro: #fdecea;
+    --raio: 14px;
+    --sombra: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font-family: "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.45; }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { font-size: 1.25rem; margin: 4px 0 14px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 10px; }
+
+  /* ===== Estrutura do portal ===== */
+  .portal { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  .lateral {
+    background: var(--lateral); color: #fff; display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30;
+  }
+  .marca { display: flex; gap: 12px; align-items: center; padding: 20px 18px 18px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .marca img { width: 46px; height: 46px; border-radius: 10px; flex: none; }
+  .marca .t1 { font-weight: 800; font-size: 1.02rem; }
+  .marca .t2 { font-size: .74rem; opacity: .85; line-height: 1.3; }
+  .navl { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .navl .grupo { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; opacity: .65; padding: 14px 12px 4px; }
+  .navl button {
+    font: inherit; font-size: .95rem; font-weight: 600; color: #fff; background: transparent; border: none;
+    text-align: left; padding: 12px 14px; border-radius: 10px; cursor: pointer; display: flex; gap: 12px; align-items: center;
+  }
+  .navl button .ic { font-size: 1.25rem; width: 26px; text-align: center; }
+  .navl button:hover { background: rgba(255,255,255,.1); }
+  .navl button.ativo { background: #fff; color: var(--lateral); }
+  .navl .qtd { margin-left: auto; background: var(--vermelho); color: #fff; font-size: .72rem; border-radius: 99px; padding: 1px 8px; }
+  .navl button.ativo .qtd { background: var(--vermelho); }
+  .quem-box { border-top: 1px solid rgba(255,255,255,.15); padding: 14px 18px 18px; }
+  .quem-box .nm { font-weight: 700; font-size: .92rem; word-break: break-word; }
+  .quem-box .pp { font-size: .78rem; opacity: .8; }
+  .btn-sair {
+    font: inherit; font-size: .85rem; font-weight: 700; background: transparent; color: #fff; margin-top: 10px; width: 100%;
+    border: 2px solid rgba(255,255,255,.6); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+  }
+  .conteudo { min-width: 0; display: flex; flex-direction: column; }
+  .barra {
+    background: #fff; border-bottom: 1px solid var(--borda); padding: 14px 28px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .barra h1 { font-size: 1.3rem; margin: 0; flex: 1; }
+  .barra .hoje { color: var(--suave); font-size: .85rem; }
+  .btn-menu, .btn-voltar {
+    font: inherit; font-weight: 700; border: 2px solid var(--azul); color: var(--azul); background: #fff;
+    border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: .9rem;
+  }
+  .btn-menu { display: none; }
+  main { padding: 24px 28px 60px; max-width: 1180px; width: 100%; }
+  section.tela { display: none; }
+  section.tela.ativa { display: block; }
+  .veu { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 25; display: none; }
+
+  /* ===== Componentes ===== */
+  .cartao { background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio); padding: 18px; margin-bottom: 16px; box-shadow: var(--sombra); }
+  .saudacao { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+  .saudacao-sub { color: var(--suave); margin: 0 0 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 8px; }
+  .kpi { background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--azul); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+  .kpi .rot { font-size: .82rem; font-weight: 700; color: var(--suave); }
+  .kpi .val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; word-break: break-word; }
+  .kpi.total { border-left-color: var(--azul); } .kpi.total .val { color: var(--azul); }
+  .kpi.pago { border-left-color: var(--verde); } .kpi.pago .val { color: var(--verde); }
+  .kpi.apagar { border-left-color: var(--laranja); } .kpi.apagar .val { color: var(--laranja); }
+  .kpi.vencidas { border-left-color: var(--vermelho); } .kpi.vencidas .val { color: var(--vermelho); }
+  .sincronia { font-size: .78rem; color: var(--suave); text-align: right; margin: 0 0 16px; }
+  .atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .atalho {
+    font: inherit; text-align: left; background: #fff; border: 2px solid var(--borda); border-radius: var(--raio);
+    padding: 18px 16px; cursor: pointer; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; color: var(--texto);
+  }
+  .atalho:hover { border-color: var(--azul); background: var(--azul-claro); }
+  .atalho .ic { font-size: 2rem; line-height: 1; }
+  .atalho .t { font-weight: 800; font-size: 1rem; color: var(--azul); }
+  .atalho .d { font-size: .82rem; color: var(--suave); }
+  .atalho.destaque { background: var(--azul); border-color: var(--azul); }
+  .atalho.destaque .t, .atalho.destaque .d { color: #fff; }
+  .duas { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+  .grafico { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 10px; }
+  .grafico .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; min-width: 0; }
+  .grafico .b { width: 100%; max-width: 56px; background: var(--azul); border-radius: 6px 6px 0 0; min-height: 3px; }
+  .grafico .col.atual .b { background: #2f7fd0; }
+  .grafico .v { font-size: .7rem; color: var(--suave); white-space: nowrap; }
+  .grafico .m { font-size: .78rem; font-weight: 700; }
+
+  .btn { font: inherit; font-weight: 700; border-radius: 12px; border: 2px solid var(--azul); background: #fff; color: var(--azul); padding: 13px 18px; cursor: pointer; font-size: 1rem; }
+  .btn.principal { background: var(--azul); color: #fff; }
+  .btn.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btn.perigo { border-color: var(--vermelho); color: var(--vermelho); }
+  .btn.grande { width: 100%; font-size: 1.15rem; padding: 18px; }
+  .btn.peq { padding: 8px 12px; font-size: .85rem; border-radius: 10px; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .navl button:focus-visible, .atalho:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+  button[disabled] { opacity: .6; cursor: wait; }
+  .linha-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .aviso { border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; font-weight: 600; border: 2px solid var(--laranja); background: var(--laranja-claro); color: #6b3600; }
+  .aviso.vermelho { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho); }
+  .aviso.azul { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+  .aviso .btn { margin-top: 10px; }
+
+  label.campo { display: block; font-weight: 700; margin: 16px 0 6px; }
+  label.campo small { font-weight: 400; color: var(--suave); }
+  input[type=text], input[type=date], input[type=search], input[type=email], input[type=password], input[type=month], select, textarea {
+    font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--borda); border-radius: 12px; background: #fff; color: var(--texto);
+  }
+  input.valor { font-size: 1.6rem; font-weight: 800; }
+  textarea { min-height: 70px; resize: vertical; }
+  .grade-cat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grade-cat button, .opcoes button {
+    font: inherit; font-size: .85rem; font-weight: 600; background: #fff; color: var(--texto); border: 2px solid var(--borda);
+    border-radius: 12px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  }
+  .grade-cat button .ic { font-size: 1.6rem; }
+  .grade-cat button.sel, .opcoes button.sel { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); box-shadow: inset 0 0 0 2px var(--azul); }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcoes button { flex-direction: row; padding: 12px 14px; font-size: .95rem; }
+  .opcoes.status button.sel[data-v=pago] { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); box-shadow: inset 0 0 0 2px var(--verde); }
+  .opcoes.status button.sel[data-v=apagar] { border-color: var(--laranja); background: var(--laranja-claro); color: var(--laranja); box-shadow: inset 0 0 0 2px var(--laranja); }
+  .check { display: flex; gap: 12px; align-items: center; margin-top: 18px; font-weight: 600; cursor: pointer; }
+  .check input { width: 28px; height: 28px; }
+  .erro { color: var(--vermelho); font-weight: 700; margin-top: 6px; display: none; }
+  .erro.vis { display: block; }
+  .form-largo { max-width: 860px; }
+
+  .filtros { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; margin-bottom: 12px; }
+  .item { background: #fff; border: 1px solid var(--borda); border-left: 6px solid var(--verde); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--sombra); }
+  .item.apagar { border-left-color: var(--laranja); }
+  .item.vencida { border-left-color: var(--vermelho); }
+  .item .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .item .desc { font-weight: 700; }
+  .item .v { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+  .item .meta { color: var(--suave); font-size: .85rem; margin-top: 2px; }
+  .etq { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 6px; margin-right: 4px; }
+  .etq.pago { background: var(--verde-claro); color: var(--verde); }
+  .etq.apagar { background: var(--laranja-claro); color: var(--laranja); }
+  .etq.vencida { background: var(--vermelho-claro); color: var(--vermelho); }
+  .etq.fixa { background: var(--azul-claro); color: var(--azul); }
+  .item .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .vazio { text-align: center; color: var(--suave); padding: 26px 10px; }
+  .grupo-tit { font-weight: 800; margin: 18px 0 8px; display: flex; justify-content: space-between; gap: 10px; }
+  .grupo-tit.verm { color: var(--vermelho); } .grupo-tit.lar { color: var(--laranja); } .grupo-tit.azl { color: var(--azul); }
+
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .resumo .cx { border-radius: var(--raio); padding: 12px 14px; border: 2px solid; }
+  .resumo .cx .rot { font-size: .82rem; font-weight: 700; }
+  .resumo .cx .val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+  .cx.total { background: var(--azul-claro); border-color: var(--azul); color: var(--azul); }
+  .cx.pago { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+  .cx.apagar { background: var(--laranja-claro); border-color: var(--laranja); color: var(--laranja); }
+  .barra-linha { margin-bottom: 12px; }
+  .barra-linha .rot { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: .95rem; }
+  .barra-h { height: 16px; background: #e8ecf0; border-radius: 8px; overflow: hidden; margin-top: 4px; }
+  .barra-h > span { display: block; height: 100%; background: var(--azul); border-radius: 8px; }
+  table.tab { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.tab th, table.tab td { border-bottom: 1px solid var(--borda); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.tab td.num, table.tab th.num { text-align: right; white-space: nowrap; }
+  .tab-wrap { overflow-x: auto; }
+  .so-impressao { display: none; }
+  .membro { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .membro .nm { font-weight: 700; }
+  .membro .em { color: var(--suave); font-size: .85rem; word-break: break-all; }
+  .ajuda li { margin-bottom: 10px; }
+  .carregando { text-align: center; padding: 50px 10px; color: var(--suave); font-weight: 600; }
+
+  /* ===== Telas de entrada ===== */
+  .fora { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+  .fora .lado-marca {
+    background: var(--lateral); color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  }
+  .fora .lado-marca img { width: 84px; height: 84px; border-radius: 18px; }
+  .fora .lado-marca h1 { font-size: 2rem; margin: 0; }
+  .fora .lado-marca p { margin: 0; opacity: .9; max-width: 420px; }
+  .fora .lado-marca ul { margin: 8px 0 0; padding-left: 20px; opacity: .92; }
+  .fora .lado-form { display: flex; align-items: center; justify-content: center; padding: 32px 18px; }
+  .entrada { width: 100%; max-width: 440px; }
+  .entrada h2 { text-align: center; font-size: 1.45rem; }
+  .entrada .btn { width: 100%; margin-top: 18px; }
+  .link { font: inherit; background: none; border: none; color: var(--azul); text-decoration: underline; cursor: pointer; padding: 10px 0; display: block; margin: 8px auto 0; font-weight: 600; }
+  .msg { border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-weight: 600; display: none; }
+  .msg.vis { display: block; }
+  .msg.erro-msg { background: var(--vermelho-claro); color: var(--vermelho); border: 2px solid var(--vermelho); }
+  .msg.ok-msg { background: var(--verde-claro); color: var(--verde); border: 2px solid var(--verde); }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(160%); background: var(--texto); color: #fff; padding: 14px 20px; border-radius: 12px; font-weight: 700; transition: transform .25s, visibility .25s; visibility: hidden; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+  .toast.vis { transform: translateX(-50%) translateY(0); visibility: visible; }
+
+  /* ===== Telas menores ===== */
+  @media (max-width: 1100px) {
+    .atalhos { grid-template-columns: repeat(3, 1fr); }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .duas { grid-template-columns: 1fr; }
+    .grade-cat { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 900px) {
+    html { font-size: 17px; }
+    .portal { grid-template-columns: 1fr; }
+    .lateral { position: fixed; left: 0; top: 0; width: 280px; transform: translateX(-100%); transition: transform .2s; }
+    .portal.menu-aberto .lateral { transform: translateX(0); }
+    .portal.menu-aberto .veu { display: block; }
+    .btn-menu { display: inline-block; }
+    .barra { padding: 10px 16px; }
+    .barra .hoje { display: none; }
+    main { padding: 16px 16px 60px; }
+    .fora { grid-template-columns: 1fr; }
+    .fora .lado-marca { padding: 22px 18px; flex-direction: row; align-items: center; }
+    .fora .lado-marca img { width: 54px; height: 54px; }
+    .fora .lado-marca h1 { font-size: 1.2rem; }
+    .fora .lado-marca .extra { display: none; }
+    .fora .lado-form { align-items: flex-start; }
+    .filtros { grid-template-columns: 1fr 1fr; }
+    .filtros .busca { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .atalhos { grid-template-columns: repeat(2, 1fr); }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi .val { font-size: 1.1rem; }
+    .resumo { grid-template-columns: 1fr; }
+    .grade-cat { grid-template-columns: repeat(2, 1fr); }
+    .filtros { grid-template-columns: 1fr; }
+    .barra h1 { font-size: 1.1rem; }
+  }
+  @media print {
+    html { font-size: 12px; }
+    .lateral, .barra, .nao-imprimir, .toast, .veu { display: none !important; }
+    .portal { display: block; }
+    body { background: #fff; }
+    main { max-width: none; padding: 0; }
+    section.tela { display: none !important; }
+    section.tela.ativa { display: block !important; }
+    .cartao { border: none; padding: 0; box-shadow: none; }
+    .so-impressao { display: block; }
+    .barra-h > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
 </head>
 <body>
 
-<header class="topo">
-  <div class="usuario-topo">
+<!-- ================= ENTRADA (fora do portal) ================= -->
+<div class="fora" id="fora">
+  <div class="lado-marca">
+    <img src="icones/icone-192.png" alt="">
     <div>
-      <p class="nome">Despesas do Cartório</p>
-      <p class="sub">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</p>
-    </div>
-    <div id="topo-usuario" hidden>
-      <span class="quem" id="quem"></span>
-      <button class="btn-sair" id="btn-sair">Sair</button>
+      <h1>Portal de Despesas</h1>
+      <p>Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO</p>
+      <ul class="extra">
+        <li>Lançamento simples das despesas</li>
+        <li>Contas a pagar e vencimentos</li>
+        <li>Relatórios para imprimir</li>
+        <li>Toda a equipe vendo os mesmos dados</li>
+      </ul>
     </div>
   </div>
-</header>
+  <div class="lado-form">
 
-<nav class="menu" id="menu" aria-label="Menu principal" hidden>
-  <button data-ir="inicio" class="ativo"><span class="ic" aria-hidden="true">🏠</span>Início</button>
-  <button data-ir="nova"><span class="ic" aria-hidden="true">➕</span>Nova despesa</button>
-  <button data-ir="lista"><span class="ic" aria-hidden="true">📋</span>Despesas</button>
-  <button data-ir="relatorio"><span class="ic" aria-hidden="true">📊</span>Relatório</button>
-  <button data-ir="equipe" id="menu-equipe" hidden><span class="ic" aria-hidden="true">👥</span>Equipe</button>
-</nav>
+    <section class="tela ativa entrada" id="tela-carregando">
+      <div class="carregando" id="txt-carregando">Abrindo…</div>
+    </section>
 
-<main>
-
-  <!-- ============ CARREGANDO ============ -->
-  <section class="tela ativa" id="tela-carregando">
-    <div class="carregando" id="txt-carregando">Abrindo…</div>
-  </section>
-
-  <!-- ============ ENTRAR ============ -->
-  <section class="tela" id="tela-entrar">
-    <div class="entrada cartao">
-      <h2 id="titulo-entrar">Entrar</h2>
-
-      <form id="form-entrar" novalidate>
-        <label class="campo" for="e-email">Seu e-mail</label>
-        <input type="email" id="e-email" autocomplete="username" inputmode="email">
-        <label class="campo" for="e-senha">Sua senha</label>
-        <input type="password" id="e-senha" autocomplete="current-password">
-        <button type="submit" class="btn principal grande">Entrar</button>
-        <button type="button" class="link" id="ir-cadastro">Primeiro acesso? Criar minha conta</button>
-        <button type="button" class="link" id="ir-esqueci">Esqueci minha senha</button>
-      </form>
-
-      <form id="form-cadastro" novalidate hidden>
-        <label class="campo" for="c-nome">Seu nome</label>
-        <input type="text" id="c-nome" autocomplete="name">
-        <label class="campo" for="c-email">Seu e-mail</label>
-        <input type="email" id="c-email" autocomplete="username" inputmode="email">
-        <label class="campo" for="c-senha">Crie uma senha <small>(pelo menos 6 letras ou números)</small></label>
-        <input type="password" id="c-senha" autocomplete="new-password">
-        <button type="submit" class="btn principal grande">Criar minha conta</button>
-        <button type="button" class="link" data-voltar>Já tenho conta — Entrar</button>
-      </form>
-
-      <form id="form-esqueci" novalidate hidden>
-        <p>Digite seu e-mail. Vamos enviar um link para você criar uma senha nova.</p>
-        <label class="campo" for="r-email">Seu e-mail</label>
-        <input type="email" id="r-email" autocomplete="username" inputmode="email">
-        <button type="submit" class="btn principal grande">Enviar link</button>
-        <button type="button" class="link" data-voltar>Voltar</button>
-      </form>
-
-      <form id="form-nova-senha" novalidate hidden>
-        <p>Digite sua senha nova.</p>
-        <label class="campo" for="n-senha">Senha nova <small>(pelo menos 6 letras ou números)</small></label>
-        <input type="password" id="n-senha" autocomplete="new-password">
-        <button type="submit" class="btn principal grande">Salvar senha nova</button>
-      </form>
-
-      <div class="msg" id="msg-entrar" role="alert"></div>
-    </div>
-  </section>
-
-  <!-- ============ AGUARDANDO APROVAÇÃO ============ -->
-  <section class="tela" id="tela-aguardando">
-    <div class="entrada cartao">
-      <h2>⏳ Aguardando liberação</h2>
-      <p>Sua conta foi criada. Agora o responsável pelo cartório precisa <strong>liberar seu acesso</strong>.</p>
-      <p>Avise a ele. Depois que ele liberar, toque no botão abaixo.</p>
-      <button class="btn principal grande" id="btn-verificar">Já fui liberado — entrar</button>
-      <button class="link" id="btn-sair2">Sair</button>
-    </div>
-  </section>
-
-  <!-- ============ INÍCIO ============ -->
-  <section class="tela" id="tela-inicio">
-    <h2 id="titulo-mes">Resumo do mês</h2>
-    <div id="aviso-local"></div>
-    <div id="aviso-vencidas"></div>
-    <div id="aviso-fixas"></div>
-    <div class="aviso" id="cx-instalar" style="border-color:var(--azul);background:var(--azul-claro);color:var(--azul)" hidden>
-      📲 <span id="txt-instalar">Instale o app para abrir com um toque, como qualquer outro aplicativo.</span><br>
-      <button class="btn principal" id="btn-instalar">Instalar o app</button>
-      <button class="btn peq" id="btn-instalar-depois" style="margin-left:6px">Agora não</button>
-    </div>
-    <div class="resumo">
-      <div class="cx total"><div class="rot">Total do mês</div><div class="val" id="r-total">R$ 0,00</div></div>
-      <div class="cx pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
-      <div class="cx apagar"><div class="rot">Falta pagar</div><div class="val" id="r-apagar">R$ 0,00</div></div>
-    </div>
-    <p class="sincronia" id="sincronia"></p>
-    <button class="btn principal grande" data-ir="nova">➕ Lançar nova despesa</button>
-    <h3>Próximas contas a pagar</h3>
-    <div id="proximas"></div>
-    <div class="cartao">
-      <h3 style="margin-top:0">Planilha e cópia</h3>
-      <p style="margin-top:0">As despesas ficam guardadas <strong>no sistema</strong> e aparecem em todos os aparelhos da equipe. Se quiser, baixe uma planilha ou uma cópia para o seu computador.</p>
-      <div class="linha-btns">
-        <button class="btn" id="btn-excel">📄 Baixar planilha (Excel)</button>
-        <button class="btn" id="btn-backup">💾 Baixar cópia completa</button>
-        <button class="btn" id="btn-importar">📂 Importar uma cópia</button>
+    <section class="tela entrada" id="tela-entrar">
+      <div class="cartao">
+        <h2 id="titulo-entrar">Entrar</h2>
+        <form id="form-entrar" novalidate>
+          <label class="campo" for="e-email">Seu e-mail</label>
+          <input type="email" id="e-email" autocomplete="username" inputmode="email">
+          <label class="campo" for="e-senha">Sua senha</label>
+          <input type="password" id="e-senha" autocomplete="current-password">
+          <button type="submit" class="btn principal grande">Entrar</button>
+          <button type="button" class="link" id="ir-cadastro">Primeiro acesso? Criar minha conta</button>
+          <button type="button" class="link" id="ir-esqueci">Esqueci minha senha</button>
+        </form>
+        <form id="form-cadastro" novalidate hidden>
+          <label class="campo" for="c-nome">Seu nome</label>
+          <input type="text" id="c-nome" autocomplete="name">
+          <label class="campo" for="c-email">Seu e-mail</label>
+          <input type="email" id="c-email" autocomplete="username" inputmode="email">
+          <label class="campo" for="c-senha">Crie uma senha <small>(pelo menos 6 letras ou números)</small></label>
+          <input type="password" id="c-senha" autocomplete="new-password">
+          <button type="submit" class="btn principal grande">Criar minha conta</button>
+          <button type="button" class="link" data-voltar>Já tenho conta — Entrar</button>
+        </form>
+        <form id="form-esqueci" novalidate hidden>
+          <p>Digite seu e-mail. Vamos enviar um link para você criar uma senha nova.</p>
+          <label class="campo" for="r-email">Seu e-mail</label>
+          <input type="email" id="r-email" autocomplete="username" inputmode="email">
+          <button type="submit" class="btn principal grande">Enviar link</button>
+          <button type="button" class="link" data-voltar>Voltar</button>
+        </form>
+        <form id="form-nova-senha" novalidate hidden>
+          <p>Digite sua senha nova.</p>
+          <label class="campo" for="n-senha">Senha nova <small>(pelo menos 6 letras ou números)</small></label>
+          <input type="password" id="n-senha" autocomplete="new-password">
+          <button type="submit" class="btn principal grande">Salvar senha nova</button>
+        </form>
+        <div class="msg" id="msg-entrar" role="alert"></div>
       </div>
-      <input type="file" id="arq-importar" accept=".json,application/json" hidden>
-    </div>
-    <details class="cartao ajuda">
-      <summary style="font-weight:700;cursor:pointer">❓ Como usar (clique para abrir)</summary>
-      <ol>
-        <li>Clique em <strong>Nova despesa</strong>, escolha o tipo, digite o valor e clique em <strong>Salvar</strong>.</li>
-        <li>Conta que ainda não foi paga: marque <strong>A pagar</strong> e informe o vencimento. Quando pagar, abra <strong>Despesas</strong> e clique em <strong>Marcar como paga</strong>.</li>
-        <li>Conta que se repete todo mês (aluguel, energia, salário): marque <strong>Repete todo mês</strong>. No mês seguinte aparece um botão para lançar todas de uma vez.</li>
-        <li>No <strong>Relatório</strong> você vê o total por tipo de despesa e pode <strong>imprimir</strong>.</li>
-        <li>Tudo o que um colega lança aparece para os outros. Não precisa fazer cópia de segurança.</li>
-      </ol>
-    </details>
-  </section>
+    </section>
 
-  <!-- ============ NOVA / EDITAR ============ -->
-  <section class="tela" id="tela-nova">
-    <h2 id="titulo-form">Nova despesa</h2>
-    <form id="form" class="cartao" novalidate>
-      <input type="hidden" id="f-id">
-
-      <label class="campo">1. Que tipo de despesa é?</label>
-      <div class="grade-cat" id="f-cat" role="radiogroup"></div>
-      <div class="erro" id="e-cat">Escolha o tipo de despesa.</div>
-
-      <label class="campo" for="f-valor">2. Qual o valor? <small>(ex.: 1.250,00)</small></label>
-      <input type="text" id="f-valor" class="valor" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
-      <div class="erro" id="e-valor">Digite um valor maior que zero.</div>
-
-      <label class="campo" for="f-desc">3. Descrição <small>(o que foi pago)</small></label>
-      <input type="text" id="f-desc" placeholder="Ex.: Conta de energia de novembro" list="sugestoes-desc">
-      <datalist id="sugestoes-desc"></datalist>
-
-      <label class="campo">4. Já foi paga?</label>
-      <div class="opcoes status" id="f-status">
-        <button type="button" data-v="pago">✅ Sim, já paguei</button>
-        <button type="button" data-v="apagar">⏳ Não, a pagar</button>
+    <section class="tela entrada" id="tela-aguardando">
+      <div class="cartao">
+        <h2>⏳ Aguardando liberação</h2>
+        <p>Sua conta foi criada. Agora o responsável pelo cartório precisa <strong>liberar seu acesso</strong>.</p>
+        <p>Avise a ele. Depois que ele liberar, toque no botão abaixo.</p>
+        <button class="btn principal grande" id="btn-verificar">Já fui liberado — entrar</button>
+        <button class="link" id="btn-sair2">Sair</button>
       </div>
+    </section>
 
-      <label class="campo" for="f-data" id="rot-data">5. Data do pagamento</label>
-      <input type="date" id="f-data">
-      <div class="erro" id="e-data">Informe a data.</div>
+  </div>
+</div>
 
-      <label class="campo">6. Forma de pagamento</label>
-      <div class="opcoes" id="f-forma"></div>
-
-      <label class="campo" for="f-forn">7. Fornecedor / quem recebeu <small>(opcional)</small></label>
-      <input type="text" id="f-forn" placeholder="Ex.: Equatorial Goiás" list="sugestoes-forn">
-      <datalist id="sugestoes-forn"></datalist>
-
-      <label class="campo" for="f-obs">Observação <small>(opcional — nº da nota, boleto etc.)</small></label>
-      <textarea id="f-obs"></textarea>
-
-      <label class="check"><input type="checkbox" id="f-fixa"> Repete todo mês (despesa fixa)</label>
-
-      <div class="linha-btns" style="margin-top:22px">
-        <button type="submit" class="btn principal grande" id="btn-salvar">💾 Salvar despesa</button>
-        <button type="button" class="btn" id="btn-cancelar" style="width:100%">Cancelar</button>
-      </div>
-    </form>
-  </section>
-
-  <!-- ============ LISTA ============ -->
-  <section class="tela" id="tela-lista">
-    <h2>Despesas lançadas</h2>
-    <div class="filtros nao-imprimir">
+<!-- ================= PORTAL ================= -->
+<div class="portal" id="portal" hidden>
+  <aside class="lateral" id="lateral" aria-label="Menu do portal">
+    <div class="marca">
+      <img src="icones/icone-192.png" alt="">
       <div>
-        <label class="campo" for="l-mes" style="margin-top:0">Mês</label>
-        <input type="month" id="l-mes" style="font:inherit;width:100%;padding:12px 14px;border:2px solid var(--borda);border-radius:12px">
-      </div>
-      <div>
-        <label class="campo" for="l-status" style="margin-top:0">Mostrar</label>
-        <select id="l-status">
-          <option value="todas">Todas</option>
-          <option value="apagar">Só as a pagar</option>
-          <option value="pago">Só as pagas</option>
-        </select>
-      </div>
-      <div class="busca">
-        <label class="campo" for="l-busca" style="margin-top:0">Procurar</label>
-        <input type="search" id="l-busca" placeholder="Digite parte da descrição ou do fornecedor">
+        <div class="t1">Portal de Despesas</div>
+        <div class="t2">Registro Civil e 3º Tabelionato de Notas — Trindade/GO</div>
       </div>
     </div>
-    <p id="l-total" style="font-weight:700"></p>
-    <div id="l-itens"></div>
-  </section>
+    <nav class="navl">
+      <button data-ir="painel"><span class="ic">🏠</span>Painel</button>
+      <div class="grupo">Despesas</div>
+      <button data-ir="nova"><span class="ic">➕</span>Nova despesa</button>
+      <button data-ir="apagar"><span class="ic">⏳</span>Contas a pagar <span class="qtd" id="qtd-vencidas" hidden></span></button>
+      <button data-ir="lista"><span class="ic">📋</span>Todas as despesas</button>
+      <div class="grupo">Consultas</div>
+      <button data-ir="relatorio"><span class="ic">📊</span>Relatórios</button>
+      <button data-ir="exportar"><span class="ic">📄</span>Planilha e cópia</button>
+      <div class="grupo">Portal</div>
+      <button data-ir="equipe" id="menu-equipe" hidden><span class="ic">👥</span>Equipe</button>
+      <button data-ir="ajuda"><span class="ic">❓</span>Ajuda</button>
+    </nav>
+    <div class="quem-box">
+      <div class="nm" id="quem"></div>
+      <div class="pp" id="quem-papel"></div>
+      <button class="btn-sair" id="btn-sair">Sair do portal</button>
+    </div>
+  </aside>
 
-  <!-- ============ RELATÓRIO ============ -->
-  <section class="tela" id="tela-relatorio">
-    <h2>Relatório de despesas</h2>
-    <div class="filtros nao-imprimir">
-      <div>
-        <label class="campo" for="rel-tipo" style="margin-top:0">Período</label>
-        <select id="rel-tipo">
-          <option value="mes">Um mês</option>
-          <option value="ano">Ano inteiro</option>
-        </select>
-      </div>
-      <div>
-        <label class="campo" for="rel-mes" style="margin-top:0" id="rot-rel-per">Mês</label>
-        <input type="month" id="rel-mes" style="font:inherit;width:100%;padding:12px 14px;border:2px solid var(--borda);border-radius:12px">
-        <select id="rel-ano" hidden></select>
-      </div>
-    </div>
-    <div class="linha-btns nao-imprimir" style="margin-bottom:14px">
-      <button class="btn principal" onclick="window.print()">🖨️ Imprimir relatório</button>
-    </div>
-    <div class="cartao" id="rel-conteudo"></div>
-  </section>
+  <div class="conteudo">
+    <header class="barra">
+      <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰ Menu</button>
+      <h1 id="titulo-pagina">Painel</h1>
+      <span class="hoje" id="hoje"></span>
+      <button class="btn-voltar" data-ir="painel" id="btn-voltar">← Painel</button>
+    </header>
 
-  <!-- ============ EQUIPE (administrador) ============ -->
-  <section class="tela" id="tela-equipe">
-    <h2>Equipe</h2>
-    <div class="cartao">
-      <p style="margin-top:0"><strong>Para dar acesso a alguém:</strong> peça para a pessoa abrir o app e tocar em <em>Primeiro acesso? Criar minha conta</em>. O nome dela vai aparecer aqui. Toque em <strong>Liberar acesso</strong>.</p>
-    </div>
-    <div id="lista-equipe"></div>
-  </section>
+    <main>
 
-</main>
+      <!-- ===== PAINEL ===== -->
+      <section class="tela" id="tela-painel">
+        <p class="saudacao" id="saudacao"></p>
+        <p class="saudacao-sub" id="titulo-mes"></p>
+        <div id="aviso-local"></div>
+        <div id="aviso-vencidas"></div>
+        <div id="aviso-fixas"></div>
+        <div class="aviso azul" id="cx-instalar" hidden>
+          📲 <span id="txt-instalar">Instale o portal neste aparelho para abrir com um toque, como um aplicativo.</span><br>
+          <button class="btn principal" id="btn-instalar">Instalar</button>
+          <button class="btn peq" id="btn-instalar-depois" style="margin-left:6px">Agora não</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi total"><div class="rot">Total do mês</div><div class="val" id="r-total">R$ 0,00</div></div>
+          <div class="kpi pago"><div class="rot">Já pago</div><div class="val" id="r-pago">R$ 0,00</div></div>
+          <div class="kpi apagar"><div class="rot">Falta pagar no mês</div><div class="val" id="r-apagar">R$ 0,00</div></div>
+          <div class="kpi vencidas"><div class="rot">Vencidas (todas)</div><div class="val" id="r-vencidas">R$ 0,00</div></div>
+        </div>
+        <p class="sincronia" id="sincronia"></p>
+
+        <div class="atalhos">
+          <button class="atalho destaque" data-ir="nova"><span class="ic">➕</span><span class="t">Lançar despesa</span><span class="d">Registrar um pagamento ou uma conta</span></button>
+          <button class="atalho" data-ir="apagar"><span class="ic">⏳</span><span class="t">Contas a pagar</span><span class="d">Vencidas e próximos vencimentos</span></button>
+          <button class="atalho" data-ir="lista"><span class="ic">📋</span><span class="t">Todas as despesas</span><span class="d">Procurar, alterar ou excluir</span></button>
+          <button class="atalho" data-ir="relatorio"><span class="ic">📊</span><span class="t">Relatórios</span><span class="d">Mês ou ano, para imprimir</span></button>
+          <button class="atalho" data-ir="exportar"><span class="ic">📄</span><span class="t">Planilha e cópia</span><span class="d">Excel para o contador</span></button>
+          <button class="atalho" data-ir="equipe" id="atalho-equipe" hidden><span class="ic">👥</span><span class="t">Equipe</span><span class="d">Liberar e bloquear acessos</span></button>
+          <button class="atalho" data-ir="ajuda"><span class="ic">❓</span><span class="t">Ajuda</span><span class="d">Passo a passo de uso</span></button>
+        </div>
+
+        <div class="duas">
+          <div class="cartao">
+            <h3 style="margin-top:0">Despesas dos últimos 6 meses</h3>
+            <div class="grafico" id="grafico"></div>
+          </div>
+          <div>
+            <h3 style="margin-top:0">Próximas contas a pagar</h3>
+            <div id="proximas"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== NOVA / ALTERAR ===== -->
+      <section class="tela" id="tela-nova">
+        <form id="form" class="cartao form-largo" novalidate>
+          <h2 id="titulo-form">Nova despesa</h2>
+          <input type="hidden" id="f-id">
+          <label class="campo">1. Que tipo de despesa é?</label>
+          <div class="grade-cat" id="f-cat" role="radiogroup"></div>
+          <div class="erro" id="e-cat">Escolha o tipo de despesa.</div>
+          <label class="campo" for="f-valor">2. Qual o valor? <small>(ex.: 1.250,00)</small></label>
+          <input type="text" id="f-valor" class="valor" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
+          <div class="erro" id="e-valor">Digite um valor maior que zero.</div>
+          <label class="campo" for="f-desc">3. Descrição <small>(o que foi pago)</small></label>
+          <input type="text" id="f-desc" placeholder="Ex.: Conta de energia de novembro" list="sugestoes-desc">
+          <datalist id="sugestoes-desc"></datalist>
+          <label class="campo">4. Já foi paga?</label>
+          <div class="opcoes status" id="f-status">
+            <button type="button" data-v="pago">✅ Sim, já paguei</button>
+            <button type="button" data-v="apagar">⏳ Não, a pagar</button>
+          </div>
+          <label class="campo" for="f-data" id="rot-data">5. Data do pagamento</label>
+          <input type="date" id="f-data">
+          <div class="erro" id="e-data">Informe a data.</div>
+          <label class="campo">6. Forma de pagamento</label>
+          <div class="opcoes" id="f-forma"></div>
+          <label class="campo" for="f-forn">7. Fornecedor / quem recebeu <small>(opcional)</small></label>
+          <input type="text" id="f-forn" placeholder="Ex.: Equatorial Goiás" list="sugestoes-forn">
+          <datalist id="sugestoes-forn"></datalist>
+          <label class="campo" for="f-obs">Observação <small>(opcional — nº da nota, boleto etc.)</small></label>
+          <textarea id="f-obs"></textarea>
+          <label class="check"><input type="checkbox" id="f-fixa"> Repete todo mês (despesa fixa)</label>
+          <div class="linha-btns" style="margin-top:22px">
+            <button type="submit" class="btn principal grande" id="btn-salvar">💾 Salvar despesa</button>
+            <button type="button" class="btn" id="btn-cancelar" style="width:100%">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===== CONTAS A PAGAR ===== -->
+      <section class="tela" id="tela-apagar">
+        <div id="apagar-conteudo"></div>
+      </section>
+
+      <!-- ===== TODAS AS DESPESAS ===== -->
+      <section class="tela" id="tela-lista">
+        <div class="filtros nao-imprimir">
+          <div>
+            <label class="campo" for="l-mes" style="margin-top:0">Mês</label>
+            <input type="month" id="l-mes">
+          </div>
+          <div>
+            <label class="campo" for="l-status" style="margin-top:0">Mostrar</label>
+            <select id="l-status">
+              <option value="todas">Todas</option>
+              <option value="apagar">Só as a pagar</option>
+              <option value="pago">Só as pagas</option>
+            </select>
+          </div>
+          <div class="busca">
+            <label class="campo" for="l-busca" style="margin-top:0">Procurar</label>
+            <input type="search" id="l-busca" placeholder="Digite parte da descrição ou do fornecedor">
+          </div>
+        </div>
+        <p id="l-total" style="font-weight:700"></p>
+        <div id="l-itens"></div>
+      </section>
+
+      <!-- ===== RELATÓRIOS ===== -->
+      <section class="tela" id="tela-relatorio">
+        <div class="filtros nao-imprimir">
+          <div>
+            <label class="campo" for="rel-tipo" style="margin-top:0">Período</label>
+            <select id="rel-tipo">
+              <option value="mes">Um mês</option>
+              <option value="ano">Ano inteiro</option>
+            </select>
+          </div>
+          <div>
+            <label class="campo" for="rel-mes" style="margin-top:0" id="rot-rel-per">Mês</label>
+            <input type="month" id="rel-mes">
+            <select id="rel-ano" hidden></select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn principal" onclick="window.print()" style="width:100%">🖨️ Imprimir relatório</button>
+          </div>
+        </div>
+        <div class="cartao" id="rel-conteudo"></div>
+      </section>
+
+      <!-- ===== PLANILHA E CÓPIA ===== -->
+      <section class="tela" id="tela-exportar">
+        <div class="cartao">
+          <h2>📄 Planilha para o Excel</h2>
+          <p>Baixa todas as despesas numa planilha que abre no Excel. Boa para mandar ao contador.</p>
+          <button class="btn principal" id="btn-excel">Baixar planilha</button>
+        </div>
+        <div class="cartao">
+          <h2>💾 Cópia completa</h2>
+          <p>As despesas já ficam guardadas no sistema. Esta cópia é opcional, para guardar no computador ou pen drive.</p>
+          <button class="btn" id="btn-backup">Baixar cópia completa</button>
+        </div>
+        <div class="cartao">
+          <h2>📂 Importar uma cópia</h2>
+          <p>Envia para o sistema as despesas de um arquivo de cópia (inclusive da versão antiga do app). Despesas repetidas não entram duas vezes.</p>
+          <button class="btn" id="btn-importar">Escolher arquivo</button>
+          <input type="file" id="arq-importar" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <!-- ===== EQUIPE ===== -->
+      <section class="tela" id="tela-equipe">
+        <div class="cartao">
+          <p style="margin:0"><strong>Para dar acesso a alguém:</strong> peça para a pessoa abrir o portal e tocar em <em>Primeiro acesso? Criar minha conta</em>. O nome dela vai aparecer aqui. Toque em <strong>Liberar acesso</strong>.</p>
+        </div>
+        <div id="lista-equipe"></div>
+      </section>
+
+      <!-- ===== AJUDA ===== -->
+      <section class="tela" id="tela-ajuda">
+        <div class="cartao ajuda">
+          <h2>Como usar o portal</h2>
+          <ol>
+            <li><strong>Lançar uma despesa:</strong> clique em <em>Nova despesa</em>, escolha o tipo, digite o valor e clique em <em>Salvar despesa</em>.</li>
+            <li><strong>Conta que ainda não foi paga:</strong> marque <em>Não, a pagar</em> e informe o vencimento. Ela aparece em <em>Contas a pagar</em>. Quando pagar, clique em <em>Marcar como paga</em>.</li>
+            <li><strong>Despesa que se repete todo mês</strong> (aluguel, energia, salário): marque <em>Repete todo mês</em>. No mês seguinte o Painel mostra um botão para lançar todas de uma vez.</li>
+            <li><strong>Errou alguma coisa?</strong> Abra <em>Todas as despesas</em>, encontre a despesa e clique em <em>Alterar</em> ou <em>Excluir</em>.</li>
+            <li><strong>Relatórios:</strong> escolha o mês ou o ano e clique em <em>Imprimir relatório</em>.</li>
+            <li><strong>Planilha para o contador:</strong> em <em>Planilha e cópia</em>, clique em <em>Baixar planilha</em>.</li>
+            <li>Tudo o que um colega lança aparece para os outros. Não precisa fazer cópia de segurança.</li>
+          </ol>
+        </div>
+        <div class="cartao ajuda">
+          <h2>Instalar no celular ou computador</h2>
+          <ul>
+            <li><strong>Android ou computador (Chrome/Edge):</strong> no Painel, clique em <em>Instalar</em>. Ou use o menu do navegador (⋮) → <em>Instalar app</em>.</li>
+            <li><strong>iPhone/iPad (Safari):</strong> toque em <em>Compartilhar</em> (quadrado com seta para cima) → <em>Adicionar à Tela de Início</em>.</li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <div class="veu" id="veu"></div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -351,19 +670,35 @@
 
   // ---------- Telas ----------
   var telaAtual = "carregando";
+  var TITULOS = { painel: "Painel", nova: "Nova despesa", apagar: "Contas a pagar", lista: "Todas as despesas",
+    relatorio: "Relatórios", exportar: "Planilha e cópia", equipe: "Equipe", ajuda: "Ajuda" };
+  $("#btn-menu").onclick = function () { $("#portal").classList.add("menu-aberto"); };
+  $("#veu").onclick = function () { $("#portal").classList.remove("menu-aberto"); };
+  (function () {
+    var d = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    $("#hoje").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  })();
   function mostrar(tela) {
     telaAtual = tela;
     document.querySelectorAll("section.tela").forEach(function (s) { s.classList.remove("ativa"); });
     $("#tela-" + tela).classList.add("ativa");
-    var dentro = ["inicio", "nova", "lista", "relatorio", "equipe"].indexOf(tela) >= 0;
-    $("#menu").hidden = !dentro;
-    document.querySelectorAll("nav.menu button").forEach(function (b) { b.classList.toggle("ativo", b.getAttribute("data-ir") === tela); });
+    var dentro = TITULOS.hasOwnProperty(tela);
+    $("#portal").hidden = !dentro;
+    $("#fora").hidden = dentro;
+    if (dentro) {
+      $("#titulo-pagina").textContent = tela === "nova" && $("#f-id").value ? "Alterar despesa" : TITULOS[tela];
+      document.title = TITULOS[tela] + " — Portal de Despesas";
+      $("#btn-voltar").hidden = tela === "painel";
+    }
+    document.querySelectorAll(".navl button").forEach(function (b) { b.classList.toggle("ativo", b.getAttribute("data-ir") === tela); });
+    $("#portal").classList.remove("menu-aberto");
     window.scrollTo(0, 0);
   }
   function ir(tela) {
     mostrar(tela);
     if (tela === "nova" && !$("#f-id").value) limparForm();
-    if (tela === "inicio") desenharInicio();
+    if (tela === "painel") desenharInicio();
+    if (tela === "apagar") desenharApagar();
     if (tela === "lista") desenharLista();
     if (tela === "relatorio") desenharRelatorio();
     if (tela === "equipe") carregarEquipe();
@@ -417,7 +752,9 @@
   async function atualizarTudo(silencioso) {
     try { await carregarDespesas(); }
     catch (e) { if (!silencioso) aviso(traduzErro(e), true); return; }
-    if (telaAtual === "inicio") desenharInicio();
+    contarVencidas();
+    if (telaAtual === "painel") desenharInicio();
+    else if (telaAtual === "apagar") desenharApagar();
     else if (telaAtual === "lista") desenharLista();
     else if (telaAtual === "relatorio") desenharRelatorio();
   }
@@ -493,7 +830,7 @@
   async function sair() {
     await sb.auth.signOut();
     eu = null; despesas = [];
-    $("#topo-usuario").hidden = true; formEntrar("form-entrar"); mostrar("entrar");
+    formEntrar("form-entrar"); mostrar("entrar");
   }
   $("#btn-sair").onclick = function () { if (confirm("Sair do app neste aparelho?")) sair(); };
   $("#btn-sair2").onclick = sair;
@@ -518,17 +855,18 @@
     }
     eu = r.data || { user_id: sessao.user.id, email: sessao.user.email, nome: "", papel: "usuario", aprovado: false };
     $("#quem").textContent = "👤 " + (eu.nome || eu.email);
-    $("#topo-usuario").hidden = false;
+    $("#quem-papel").textContent = eu.papel === "admin" ? "Responsável (administrador)" : "Equipe";
     if (!eu.aprovado) { mostrar("aguardando"); return; }
     $("#menu-equipe").hidden = eu.papel !== "admin";
-    $("#menu").style.gridTemplateColumns = "repeat(" + (eu.papel === "admin" ? 5 : 4) + ", 1fr)";
+    $("#atalho-equipe").hidden = eu.papel !== "admin";
     $("#txt-carregando").textContent = "Buscando as despesas…";
     try { await carregarDespesas(); }
     catch (e) {
       $("#txt-carregando").innerHTML = esc(traduzErro(e)) + '<br><br><button class="btn principal" onclick="location.reload()">Tentar de novo</button>';
       return;
     }
-    ir("inicio");
+    contarVencidas();
+    ir("painel");
   }
 
   // ---------- Início ----------
@@ -537,12 +875,16 @@
   }
   function desenharInicio() {
     var ym = mesAtual(), lista = doMes(ym);
-    $("#titulo-mes").textContent = "Resumo de " + nomeMes(ym);
+    $("#titulo-mes").textContent = "Resumo de " + nomeMes(ym) + ".";
     var pagas = lista.filter(function (d) { return d.status === "pago"; });
     var abertas = lista.filter(function (d) { return d.status === "apagar"; });
     $("#r-total").textContent = dinheiro(soma(lista));
     $("#r-pago").textContent = dinheiro(soma(pagas));
     $("#r-apagar").textContent = dinheiro(soma(abertas));
+    $("#r-vencidas").textContent = dinheiro(soma(despesas.filter(vencida)));
+    var hora = new Date().getHours(), primeiro = (eu && (eu.nome || "").split(" ")[0]) || "";
+    $("#saudacao").textContent = (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + (primeiro ? ", " + primeiro : "") + "!";
+    desenharGrafico();
     $("#sincronia").textContent = ultimaCarga ? "Atualizado às " + ultimaCarga.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
     var antigas = dadosLocaisAntigos();
@@ -557,12 +899,12 @@
       '<div class="aviso vermelho">🔴 Há ' + venc.length + (venc.length === 1 ? " conta vencida" : " contas vencidas") +
       " sem pagamento (" + dinheiro(soma(venc)) + ').<br><button class="btn perigo" id="ver-vencidas">Ver contas vencidas</button></div>' : "";
     var bv = $("#ver-vencidas");
-    if (bv) bv.onclick = function () { $("#l-mes").value = ""; $("#l-status").value = "apagar"; $("#l-busca").value = ""; ir("lista"); };
+    if (bv) bv.onclick = function () { ir("apagar"); };
 
     var pend = fixasPendentes(ym);
     $("#aviso-fixas").innerHTML = pend.length ?
       '<div class="aviso">📅 Há ' + pend.length + (pend.length === 1 ? " despesa fixa" : " despesas fixas") +
-      " que ainda não foram lançadas neste mês (" + pend.map(function (p) { return esc(p.desc || cat(p.cat).nome); }).join(", ") +
+      (pend.length === 1 ? " que ainda não foi lançada" : " que ainda não foram lançadas") + " neste mês (" + pend.map(function (p) { return esc(p.desc || cat(p.cat).nome); }).join(", ") +
       ').<br><button class="btn principal" id="lancar-fixas">Lançar despesas fixas de ' + MESES[parseInt(ym.slice(5), 10) - 1] + "</button></div>" : "";
     var bf = $("#lancar-fixas");
     if (bf) bf.onclick = function () { lancarFixas(ym, this); };
@@ -571,6 +913,50 @@
     var box = $("#proximas"); box.innerHTML = "";
     if (!prox.length) box.innerHTML = '<div class="cartao vazio">Nenhuma conta a pagar. 👍</div>';
     prox.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+  }
+
+  function contarVencidas() {
+    var n = despesas.filter(vencida).length, q = $("#qtd-vencidas");
+    q.textContent = n; q.hidden = !n;
+  }
+  function desenharGrafico() {
+    var hoje = new Date(), cols = [];
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+      var ym = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      cols.push({ ym: ym, v: soma(doMes(ym)), atual: i === 0 });
+    }
+    var max = Math.max.apply(null, cols.map(function (c) { return c.v; })) || 1;
+    $("#grafico").innerHTML = cols.map(function (c) {
+      var m = MESES[parseInt(c.ym.slice(5), 10) - 1].slice(0, 3);
+      var curto = c.v >= 100000000 ? (c.v / 100000000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi"
+        : c.v >= 100000 ? (c.v / 100000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : dinheiro(c.v).replace(",00", "");
+      return '<div class="col' + (c.atual ? " atual" : "") + '" title="' + nomeMes(c.ym) + ": " + dinheiro(c.v) + '">' +
+        '<span class="v">' + esc(curto) + '</span><div class="b" style="height:' + Math.max(2, c.v / max * 100) + '%"></div>' +
+        '<span class="m">' + m.charAt(0).toUpperCase() + m.slice(1) + "</span></div>";
+    }).join("");
+  }
+  function desenharApagar() {
+    var hoje = hojeISO(), em7 = new Date(); em7.setDate(em7.getDate() + 7);
+    var lim = em7.getFullYear() + "-" + String(em7.getMonth() + 1).padStart(2, "0") + "-" + String(em7.getDate()).padStart(2, "0");
+    var abertas = ordenar(despesas.filter(function (d) { return d.status === "apagar"; }));
+    var grupos = [
+      { t: "🔴 Vencidas", c: "verm", l: abertas.filter(function (d) { return d.data < hoje; }) },
+      { t: "🟠 Vencem nos próximos 7 dias", c: "lar", l: abertas.filter(function (d) { return d.data >= hoje && d.data <= lim; }) },
+      { t: "🔵 Mais adiante", c: "azl", l: abertas.filter(function (d) { return d.data > lim; }) }
+    ];
+    var box = $("#apagar-conteudo"); box.innerHTML = "";
+    var topo = el("div", { class: "resumo" },
+      '<div class="cx apagar"><div class="rot">Total a pagar</div><div class="val">' + dinheiro(soma(abertas)) + "</div></div>" +
+      '<div class="cx total"><div class="rot">Quantidade de contas</div><div class="val">' + abertas.length + "</div></div>" +
+      '<div class="cx pago" style="background:var(--vermelho-claro);border-color:var(--vermelho);color:var(--vermelho)"><div class="rot">Já vencidas</div><div class="val">' + dinheiro(soma(grupos[0].l)) + "</div></div>");
+    box.appendChild(topo);
+    if (!abertas.length) { box.appendChild(el("div", { class: "cartao vazio" }, "Nenhuma conta a pagar. 👍")); return; }
+    grupos.forEach(function (g) {
+      if (!g.l.length) return;
+      box.appendChild(el("div", { class: "grupo-tit " + g.c }, "<span>" + g.t + " (" + g.l.length + ")</span><span>" + dinheiro(soma(g.l)) + "</span>"));
+      g.l.forEach(function (d) { box.appendChild(cartaoItem(d)); });
+    });
   }
 
   // ---------- Despesas fixas ----------
@@ -645,7 +1031,7 @@
   function editar(id) {
     var d = despesas.find(function (x) { return x.id === id; }); if (!d) return;
     ir("nova");
-    $("#titulo-form").textContent = "Alterar despesa";
+    $("#titulo-form").textContent = "Alterar despesa"; $("#titulo-pagina").textContent = "Alterar despesa";
     $("#f-id").value = d.id; formCat = d.cat; formStatus = d.status; formForma = d.forma || "";
     marcar($("#f-cat"), formCat); marcar($("#f-forma"), formForma); atualizarStatusForm();
     $("#f-valor").value = valorParaCampo(d.valor); $("#f-desc").value = d.desc || "";
@@ -655,7 +1041,7 @@
     atualizarSugestoes();
   }
   $("#f-valor").addEventListener("blur", function () { var c = lerValor(this.value); if (c) this.value = valorParaCampo(c); });
-  $("#btn-cancelar").onclick = function () { $("#f-id").value = ""; ir("inicio"); };
+  $("#btn-cancelar").onclick = function () { $("#f-id").value = ""; ir("painel"); };
 
   $("#form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -684,7 +1070,7 @@
       $("#f-id").value = "";
       aviso(existente ? "Despesa alterada. ✅" : "Despesa salva! ✅");
       await carregarDespesas().catch(function () {});
-      ir(existente ? "lista" : "inicio");
+      contarVencidas(); ir(existente ? "lista" : "painel");
     });
   });
 

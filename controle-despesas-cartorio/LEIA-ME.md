@@ -1,7 +1,7 @@
 # Despesas do Cartório — Trindade/GO
 
 Controle de despesas do Cartório de Registro Civil e 3º Tabelionato de Notas de Trindade/GO.
-As despesas ficam **guardadas no sistema** e aparecem em todos os aparelhos da equipe.
+Portal num único arquivo HTML (`index.html`). As despesas ficam **guardadas no sistema** e aparecem em todos os aparelhos da equipe.
 
 Endereço: **https://despesas-cartorio-trindade.vercel.app**
 
